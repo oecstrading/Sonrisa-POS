@@ -26,3 +26,17 @@ Loyverse plan and feature references: https://loyverse.com/en-us/pricing and htt
 4. **Cut over after reconciliation.** Trial alongside Loyverse using test or mirrored transactions without charging twice. Reconcile daily sales by tender and location balances to counts. Time-cut balances, record the final Loyverse receipt, post opening stock, and have the owner sign off before releasing the new till.
 
 Reusable enhancements for other restaurants include import approval, recipe versions, spoilage and count reporting, reorder points, supplier pack conversions, allergy flags with explicit manager validation, portion-cost review and per-station ticketing. Treat multi-device sync, purchasing and signed desktop delivery as production work in the Lovable prompts.
+
+## Staff migration and paid-feature acceptance
+
+| Workflow | Current Sonrisa pilot | Release requirement |
+|---|---|---|
+| Waiter register | Training sign-in, touch menu, three-side selection, hold/resume, external tender record and station routing at charge | Per-staff identity, send prep before tender, split payments, device tests and supervised time trials |
+| Employee add-on | Role-specific screens and demo cash shifts with float, count and variance | Protected accounts, timecards, permission matrix, manager approvals, sales by employee |
+| Purchasing | Single-item orders, supplier on each order, partial receipts, estimated weighted-average unit cost | Supplier directory, multiline orders, approval, returns, landed cost |
+| Stock transfers | Dispatch from one location, record in-transit quantity, receive in parts | Transfer requests, variance resolution and independent approval |
+| Counts and history | Count and waste entries, movement ledger, CSV, current valuation estimates | Blind counts and approval, as-of valuation reconciled to stock and accounting |
+| Production and labels | Batch ingredients and actual output, browser-print text labels with lot and expiry | Batch reversal and versioned costs, scan-ready barcodes and verified label printer |
+| Sales history | Local date filter and all-history CSV | Production retention, time-zone reconciliation, staff/site filters and backups |
+
+A published screen, a successful domain test and production acceptance are different evidence. Test both user roles on Sonrisa devices with side-by-side task timing, then sign off the remaining paid-feature requirements before taking Loyverse out of service.
