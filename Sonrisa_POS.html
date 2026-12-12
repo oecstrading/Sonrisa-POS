@@ -1,0 +1,368 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sonrisa POS</title><meta name="theme-color" content="#123638">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5ee;color:#172728;font:16px system-ui}header{background:#123638;color:white;padding:24px max(5vw,16px)}h1{margin:0;color:#ffcf4c;font-size:2.5rem}header p{margin:5px 0}nav,main{max-width:1300px;margin:auto;padding:16px}nav{display:flex;gap:8px;flex-wrap:wrap}button,input,select{font:inherit;padding:9px;border:1px solid #9aa9a0;border-radius:7px}button{cursor:pointer;background:white;color:#123638}button.primary,button.active{background:#155659;color:white}button:disabled{opacity:.5;cursor:default}fieldset,article,aside{background:white;border:1px solid #d6dbd2;border-radius:12px;padding:16px;margin:0 0 12px}h2,h3{margin-top:0}.layout{display:grid;grid-template-columns:2fr 1fr;gap:16px}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(174px,1fr));gap:8px}.item{text-align:left;min-height:76px}.item strong{display:block}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}label{display:inline-flex;flex-direction:column;gap:4px}label.check{display:inline-flex;flex-direction:row;align-items:center;padding:5px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:9px;text-align:left}.scroll{overflow:auto}.muted{color:#516661}.notice{min-height:27px;color:#155659;font-weight:bold}.error{color:#a22422}summary{cursor:pointer}dialog{max-width:min(620px,95vw);border:1px solid #aaa;border-radius:12px}dialog::backdrop{background:#0008}@media(max-width:760px){.layout{grid-template-columns:1fr}}
+</style>
+<header><h1>Sonrisa</h1><p>Restaurant POS · Saint Lucia · XCD</p><p>Single-device pilot · Sample stock and recipes</p><p id="installStatus"></p><button id="installApp" hidden>Install Sonrisa POS</button></header>
+<nav id="nav"></nav><main><div id="notice" class="notice" role="status"></div><div id="view"></div></main>
+<dialog id="dialog"><div id="dialogBody"></div></dialog>
+<script>
+'use strict';
+const locations=['Storeroom','Kitchen','Bar'];
+const ingredients=[
+ ['shrimp','Shrimp','kg',42],['snapper','Snapper','kg',32],['marlin','Marlin','kg',28],['lambi','Lambi','kg',38],
+ ['pork','Pork chop','kg',20],['chicken','Chicken','kg',16],['ribs','Pork ribs','kg',21],['saltfish','Saltfish','kg',26],
+ ['fig','Green fig','kg',7],['cream','Cream','L',18],['garlic','Garlic','kg',19],['veg','Mixed vegetables','kg',9],
+ ['greens','Salad greens','kg',12],['pasta','Pasta','kg',10],['cheese','Cheese','kg',25],['plantain','Plantain','kg',8],
+ ['rice','Rice','kg',6],['potato','Potato','kg',8],['redbeans','Red beans','kg',9],['stringbeans','String beans','kg',11],
+ ['chickpeas','Chickpeas','kg',10],['corn','Corn cob','each',2],['wings','Chicken wings','kg',19],['fries','Fries','kg',10],
+ ['poppers','Poppers','each',2],['roll','Spring roll','each',2.5],['patty','Beef patty','each',8],['bun','Burger bun','each',2],
+ ['sweetpotato','Sweet potato','kg',11],['onionrings','Onion rings','kg',15],['piton','Piton beer (sample)','bottle',4],
+ ['oil','Cooking oil','L',10],['sauce','Sweet & sour sauce','L',15]
+].map(([id,name,unit,cost])=>({id,name,unit,cost,minimum:unit==='kg'||unit==='L'?1:4}));
+const menu=[];
+function add(id,name,price,group,parts,options={}){
+ menu.push({id,name,price,group,station:'Kitchen',recipe:Object.entries(parts).map(([ingredient,qty])=>({ingredient,qty})),review:false,...options});
+}
+const meal='Main dishes',side='Sides',bite='Bar bites';
+add('shrimp-plate','Shrimp in Garlic Cream Sauce',75,meal,{shrimp:.22,cream:.09,garlic:.01});
+for(const method of ['Grilled','Fried'])for(const price of [50,125])add('snapper-'+method+price,method+' Snapper · $'+price,price,meal,{snapper:price===50?.25:.65,oil:.02},{disabled:true,note:'Confirm the meaning of “W/Snapper Grilled/Fried $50/125” and the price tiers.'});
+for(const method of ['Grilled','Fried'])add('marlin-'+method,method+' Marlin',50,meal,{marlin:.26,oil:.02});
+add('lambi-plate','Lambi',48,meal,{lambi:.22,veg:.06});
+add('fish-stew','Fish Stew',50,meal,{snapper:.24,veg:.10});
+add('pork-plate','Grilled Pork Chop',30,meal,{pork:.27,oil:.02});
+add('sweet-chicken','Sweet & Sour Chicken',35,meal,{chicken:.22,sauce:.08,veg:.08});
+add('stew-chicken','Stew Chicken',28,meal,{chicken:.24,veg:.08});
+add('ribs-plate','BBQ Ribs',48,meal,{ribs:.32});
+add('alfredo','Chicken Alfredo',40,meal,{chicken:.16,pasta:.16,cream:.10,cheese:.03});
+add('fig-saltfish','Green Fig & Saltfish',27,meal,{fig:.27,saltfish:.14});
+add('salad','Fresh Salad',0,side,{greens:.075,veg:.04});
+add('fig-salad','Green Fig Salad',0,side,{fig:.13,veg:.03});
+add('mac','Mac & Cheese',0,side,{pasta:.10,cheese:.05});
+add('plantain-side','Fried Plantain',0,side,{plantain:.13,oil:.02});
+add('rice-side','Rice',0,side,{rice:.07});
+add('potato-salad','Potato Salad',0,side,{potato:.14});
+add('red-side','Red Beans',0,side,{redbeans:.08});
+add('string-side','String Beans',0,side,{stringbeans:.11});
+add('chick-side','Chickpeas',0,side,{chickpeas:.08});
+add('corn-side','Corn on the Cob',6,side,{corn:1},{note:'EC$6 shown on menu. Pilot treats it as a surcharge when selected.'});
+add('wings-fries','Wings & Fries',28,bite,{wings:.26,fries:.18});
+add('wings-only','Wings Only',23,bite,{wings:.26});
+add('fish-chips','Fish + Chips',35,bite,{marlin:.22,fries:.18});
+add('fish-only','Fish Only',30,bite,{marlin:.22});
+add('poppers-fries','Poppers + Fries',30,bite,{poppers:5,fries:.18});
+add('poppers-only','Poppers Only',25,bite,{poppers:5});
+add('spring-rolls','Spring Rolls',25,bite,{roll:5});
+add('sonrisa-burger','Sonrisa Burger',38,bite,{patty:1,bun:1,greens:.03});
+add('chicken-burger','Chicken Burger',45,bite,{chicken:.18,bun:1,greens:.03});
+add('fish-burger','Fish Burger',38,bite,{marlin:.18,bun:1,greens:.03});
+for(const [id,name,prices,ingredient] of [['plantain-fries','Plantain Fries',[7,12],'plantain'],['seasoned-fries','Seasoned Fries',[8,13],'fries']]){
+ prices.forEach((price,i)=>add(id+i,name+' · '+(i?'Large':'Small'),price,bite,{[ingredient]:i?.24:.13},{note:'Pilot size labels for the two menu prices.'}));
+}
+add('wedges','Wedges',15,bite,{potato:.23,oil:.02});
+add('sweet-fries','Sweet Potato Fries',18,bite,{sweetpotato:.23,oil:.02});
+add('rings','Onion Rings',15,bite,{onionrings:.22,oil:.02});
+add('beer','Piton Beer · sample',0,'Bar',{piton:1},{station:'Bar',disabled:true,note:'No drink price supplied. Enter an approved price and enable in Menu & recipes.'});
+
+const key='sonrisa-pos-v1';
+const rounded=n=>Math.round(n*1000)/1000;
+const cents=n=>Math.round(n*100);
+const currency=n=>'EC$'+Number(n).toFixed(2);
+const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opt=(s,value=s)=>'<option value="'+escapeHtml(value)+'">'+escapeHtml(s)+'</option>';
+const copy=value=>JSON.parse(JSON.stringify(value));
+const iso=()=>new Date().toISOString();
+const find=(list,id)=>list.find(x=>x.id===id);
+function initial(){
+ const stock=Object.fromEntries(locations.map(loc=>[loc,Object.fromEntries(ingredients.map(i=>[i.id,loc==='Storeroom'?20:loc==='Kitchen'&&i.id!=='piton'?5:loc==='Bar'&&i.id==='piton'?12:0]))]));
+ return {menu:copy(menu),ingredients:copy(ingredients),stock,orders:[],movements:[],cart:[],settings:{tax:0,service:0,sides:3,operator:'Pilot operator'},number:1};
+}
+let data;try{data=JSON.parse(localStorage.getItem(key))??initial();}catch{data=initial();}
+let page='Sales',category=meal;
+function say(message,error=false){
+ const el=document.querySelector('#notice');el.textContent=message;el.className='notice'+(error?' error':'');
+}
+function transact(work){
+ try{const draft=copy(data);const result=work(draft);localStorage.setItem(key,JSON.stringify(draft));data=draft;render();say(result||'Saved.');return true;}
+ catch(e){say(e.message,true);return false;}
+}
+function adjust(d,changes,reason,ref){
+ const roundedBalance={};
+ for(const {location,ingredient,delta} of changes){
+  if(!locations.includes(location)||!find(d.ingredients,ingredient)||!Number.isFinite(delta))throw Error('Invalid inventory movement.');
+  const k=location+'|'+ingredient;
+  roundedBalance[k]=rounded((roundedBalance[k]??d.stock[location][ingredient]??0)+delta);
+ }
+ for(const [k,qty] of Object.entries(roundedBalance)){
+  const [location,id]=k.split('|');
+  if(qty<0)throw Error('Insufficient '+find(d.ingredients,id).name+' in '+location+'. Transfer or receive stock first.');
+ }
+ for(const [k,qty] of Object.entries(roundedBalance)){
+  const [location,id]=k.split('|');
+  d.stock[location][id]=qty;
+ }
+ d.movements.push(...changes.filter(c=>c.delta!==0).map(c=>({...c,reason,ref,operator:d.settings.operator,time:iso()})));
+}
+function prepareBatch(d,{recipeId,output,location,portions,yieldQty,ref}){
+ const recipe=find(d.menu,recipeId);
+ if(!recipe?.recipe.length||!find(d.ingredients,output)||!ref.trim())throw Error('Choose a recipe, output ingredient and batch reference.');
+ if(recipe.recipe.some(r=>r.ingredient===output))throw Error('The output ingredient cannot be an input to its own batch.');
+ const input=recipe.recipe.map(r=>({location,ingredient:r.ingredient,delta:-rounded(r.qty*portions)}));
+ if(input.some(r=>r.delta===0))throw Error('A batch input rounds to zero. Increase the batch size.');
+ adjust(d,[...input,{location,ingredient:output,delta:yieldQty}],'Batch production',ref);
+ return 'Batch posted · '+yieldQty+' '+find(d.ingredients,output).unit+' produced.';
+}
+function lineFor(d,id,sides=[]){
+ const item=find(d.menu,id);
+ if(!item||item.disabled)throw Error('This item is unavailable.');
+ if(item.group===meal&&sides.length!==d.settings.sides)throw Error('Select '+d.settings.sides+' side choices.');
+ const selected=sides.map(s=>find(d.menu,s));
+ if(selected.some(s=>!s||s.disabled||s.group!==side)||new Set(sides).size!==sides.length)throw Error('Select distinct available sides.');
+ return {name:item.name,price:item.price+selected.reduce((sum,s)=>sum+s.price,0),station:item.station,sides:selected.map(s=>s.name),
+ recipe:[...item.recipe.map(r=>({...r,location:item.station})),...selected.flatMap(s=>s.recipe.map(r=>({...r,location:'Kitchen'})))],
+ review:item.review&&selected.every(s=>s.review),qty:1};
+}
+function totals(cart,settings){
+ const sub=cart.reduce((a,l)=>a+cents(l.price)*l.qty,0);
+ const service=Math.round(sub*settings.service/100);const tax=Math.round((sub+service)*settings.tax/100);
+ return {sub:sub/100,service:service/100,tax:tax/100,total:(sub+service+tax)/100};
+}
+function sale(d,meta){
+ if(!d.cart.length)throw Error('Add items before checkout.');
+ const ref='SON-'+String(d.number).padStart(5,'0');
+ const lines=copy(d.cart);
+ if(lines.some(l=>!l.recipe.length))throw Error('All sale items require a recipe or direct-stock component.');
+ const changes=lines.flatMap(l=>l.recipe.map(r=>({ingredient:r.ingredient,location:r.location,delta:-r.qty*l.qty})));
+ adjust(d,changes,'Sale consumption',ref);
+ const stations=Object.fromEntries([...new Set(lines.map(l=>l.station))].map(s=>[s,'Queued']));
+ const order={ref,time:iso(),operator:d.settings.operator,...meta,lines,stations,totals:totals(lines,d.settings),changes};
+ d.orders.push(order);d.number++;d.cart=[];return 'Posted '+ref+' · '+currency(order.totals.total);
+}
+function refund(d,ref,mode,reason){
+ const order=d.orders.find(o=>o.ref===ref);
+ if(!order||order.refund||!reason.trim())throw Error('A valid sale and refund reason are required.');
+ if(mode==='restore')adjust(d,order.changes.map(c=>({...c,delta:-c.delta})),'Refund · returned to stock',ref);
+ order.refund={mode,reason,time:iso(),operator:d.settings.operator};
+ return 'Refund recorded for '+ref+'.';
+}
+function buttons(items){return items.map(([title,id])=>'<button data-'+id+'>'+escapeHtml(title)+'</button>').join('');}
+function table(headers,rows){return '<div class="scroll"><table><thead><tr>'+headers.map(h=>'<th>'+escapeHtml(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
+function render(){
+ const pages=['Sales','Kitchen & bar','Inventory','Menu & recipes','Reports','Settings'];
+ document.querySelector('#nav').innerHTML=pages.map(p=>'<button data-page="'+escapeHtml(p)+'" class="'+(page===p?'active':'')+'">'+escapeHtml(p)+'</button>').join('');
+ document.querySelector('#view').innerHTML=({'Sales':salesView,'Kitchen & bar':ticketsView,'Inventory':stockView,'Menu & recipes':recipeView,'Reports':reportsView,'Settings':settingsView}[page])();
+}
+function salesView(){
+ const t=totals(data.cart,data.settings);
+ return '<div class="layout"><section><h2>New order</h2><div class="row">'+[meal,bite,side,'Bar'].map(g=>'<button data-category="'+g+'" class="'+(category===g?'active':'')+'">'+g+'</button>').join('')+'</div><div class="cards">'+data.menu.filter(m=>m.group===category).map(m=>'<button class="item" data-add="'+m.id+'" '+(m.disabled||m.group===side&&m.price===0?'disabled':'')+'><strong>'+escapeHtml(m.name)+'</strong>'+ (m.disabled?'Pending confirmation':m.group===side&&!m.price?'Included side':currency(m.price))+'</button>').join('')+'</div></section><aside><h2>Current order</h2>'+
+ (data.cart.length?data.cart.map((l,i)=>'<article><strong>'+escapeHtml(l.name)+'</strong><div class="muted">'+l.sides.map(escapeHtml).join(', ')+'</div><div class="row"><button data-qty="'+i+'|-1">−</button>'+l.qty+'<button data-qty="'+i+'|1">+</button>'+currency(l.price*l.qty)+'</div><small>'+l.station+(l.review?'':' · sample recipe')+'</small></article>').join(''):'<p class="muted">Select a menu item.</p>')+
+ '<p>Subtotal '+currency(t.sub)+' · Service '+currency(t.service)+' · Tax '+currency(t.tax)+'</p><h3>Total '+currency(t.total)+'</h3><form data-form="sale"><div class="row"><label>Order type<select name="type">'+['Dine-in','Pickup','Delivery'].map(x=>opt(x)).join('')+'</select></label><label>Table or reference<input name="reference" maxlength="50"></label><label>Payment recorded<select name="payment">'+['Cash','Card (external terminal)','Other'].map(x=>opt(x)).join('')+'</select></label></div><button class="primary" '+(!data.cart.length?'disabled':'')+'>Post sale and route tickets</button></form></aside></div>';
+}
+function ticketsView(){
+ return '<h2>Kitchen & bar tickets</h2><div class="layout">'+['Kitchen','Bar'].map(st=>'<section><h3>'+st+'</h3>'+ (data.orders.filter(o=>!o.refund&&o.stations[st]).slice().reverse().map(o=>'<article><b>'+o.ref+' · '+escapeHtml(o.type)+' '+escapeHtml(o.reference)+'</b><p>'+o.lines.filter(l=>l.station===st).map(l=>l.qty+' × '+escapeHtml(l.name)+' '+(l.sides.length?'('+l.sides.map(escapeHtml).join(', ')+')':'')).join('<br>')+'</p><div class="row">'+escapeHtml(o.stations[st])+(o.stations[st]==='Served'?'':' <button data-ticket="'+o.ref+'|'+st+'">'+({Queued:'Start preparation',Preparing:'Mark ready',Ready:'Mark served'}[o.stations[st]])+'</button>')+'</div></article>').join('')||'<p>No tickets yet.</p>')+'</section>').join('')+'</div>';
+}
+function stockView(){
+ return '<h2>Inventory</h2><article><h3>Post movement</h3><form data-form="stock" class="row"><label>Movement<select name="mode" id="mode">'+['Receive','Transfer','Count','Waste'].map(x=>opt(x)).join('')+'</select></label><label>Ingredient<select name="ingredient">'+data.ingredients.map(i=>opt(i.name+' · '+i.unit,i.id)).join('')+'</select></label><label>Location / from<select name="location">'+locations.map(x=>opt(x)).join('')+'</select></label><label id="destination" hidden>Transfer to<select name="to">'+locations.map(x=>opt(x)).join('')+'</select></label><label id="quantityLabel">Quantity<input type="number" name="qty" required min="0" step=".001"></label><label>Reference / reason<input name="ref" required maxlength="120" placeholder="Supplier invoice, count, or reason"></label><button class="primary">Post movement</button></form></article>'+
+ '<article><h3>Batch production</h3><p>Use a recipe as the input formula and a separate ingredient SKU as prepared output. Enter actual yield in the output SKU’s stock unit. To consume the prepared output later, use that SKU in the selling recipe.</p><form data-form="batch" class="row"><label>Input recipe<select name="recipeId">'+data.menu.filter(m=>m.recipe.length).map(m=>opt(m.name,m.id)).join('')+'</select></label><label>Output ingredient<select name="output">'+data.ingredients.map(i=>opt(i.name+' · '+i.unit,i.id)).join('')+'</select></label><label>Location<select name="location">'+locations.map(x=>opt(x)).join('')+'</select></label><label>Recipe servings<input name="portions" type="number" min=".001" step=".001" required></label><label>Actual yield<input name="yieldQty" type="number" min=".001" step=".001" required></label><label>Batch reference<input name="ref" required maxlength="120"></label><button class="primary">Post batch</button></form></article>'+
+ '<article><h3>Stock by location</h3>'+table(['Ingredient','UOM',...locations,'Unit cost'],data.ingredients.map(i=>[escapeHtml(i.name),i.unit,...locations.map(l=>{const q=data.stock[l][i.id]??0;return q+' '+(q<=i.minimum?' <small>Low</small>':'');}),currency(i.cost)]))+'</article><article><h3>Movement ledger</h3>'+table(['Date','Ref','Activity','Location','Ingredient','Quantity','Operator'],data.movements.slice().reverse().map(m=>[escapeHtml(m.time.slice(0,16).replace('T',' ')),escapeHtml(m.ref),escapeHtml(m.reason),m.location,escapeHtml(find(data.ingredients,m.ingredient).name),m.delta,escapeHtml(m.operator)]))+'</article>';
+}
+function cost(item){return item.recipe.reduce((c,r)=>c+r.qty*(find(data.ingredients,r.ingredient)?.cost??0),0);}
+function recipeView(){
+ return '<h2>Menu & recipes</h2><div class="row"><button data-new-menu>Add menu item</button><button data-new-ingredient>Add ingredient</button><button data-export="menu">Export menu CSV</button><button data-export="recipes">Export recipe CSV</button></div><article>'+table(['Menu item','Category','Price','Base food cost','Recipe status',''],data.menu.map(m=>[escapeHtml(m.name)+(m.note?'<br><small>'+escapeHtml(m.note)+'</small>':''),escapeHtml(m.group),currency(m.price),currency(cost(m)),m.disabled?'Disabled':m.review?'Approved':'Sample','<button data-edit="'+m.id+'">Edit</button>']))+'</article><article><h3>Ingredient master</h3>'+table(['Ingredient','Unit','Unit cost','Low threshold',''],data.ingredients.map(i=>[escapeHtml(i.name),i.unit,currency(i.cost),i.minimum,'<button data-ingredient="'+i.id+'">Edit</button>']))+'</article>';
+}
+function reportsView(){
+ const net=data.orders.filter(o=>!o.refund);
+ const variance={};
+ for(const m of data.movements.filter(m=>['Count','CSV stock count','Waste'].includes(m.reason))){
+  const key=m.location+'|'+m.ingredient;
+  const entry=variance[key]??={location:m.location,ingredient:m.ingredient,count:0,waste:0};
+  if(m.reason==='Waste')entry.waste=rounded(entry.waste-m.delta);
+  else entry.count=rounded(entry.count+m.delta);
+ }
+ const control='<article><h3>Count adjustments and waste</h3><p>Net stock adjustments and recorded waste by location, using current unit costs for estimates.</p>'+
+ table(['Location','Ingredient','UOM','Net count adjustment','Waste','Est. waste cost'],Object.values(variance).map(v=>{
+  const i=find(data.ingredients,v.ingredient);
+  return [v.location,escapeHtml(i.name),escapeHtml(i.unit),v.count,v.waste,currency(v.waste*i.cost)];
+ }))+'</article>';
+ return '<h2>Sales and reconciliation</h2><div class="row"><button data-export="sales">Export sales CSV</button><button data-export="stock">Export stock CSV</button><button data-export="ledger">Export ledger CSV</button></div><article><h3>'+currency(net.reduce((s,o)=>s+cents(o.totals.total),0)/100)+' net recorded sales</h3><p>'+net.length+' active sales · '+(data.orders.length-net.length)+' refunds · all recorded dates</p>'+table(['Receipt','Date','Type','Payment','Total','Status','Actions'],data.orders.slice().reverse().map(o=>[o.ref,escapeHtml(o.time.slice(0,16).replace('T',' ')),escapeHtml(o.type),escapeHtml(o.payment),currency(o.totals.total),o.refund?'Refunded · '+escapeHtml(o.refund.reason):'Posted','<button data-receipt="'+o.ref+'">Receipt</button> '+(o.refund?'':'<button data-refund="'+o.ref+'">Refund</button>')]))+'</article>'+control;
+}
+function settingsView(){
+ const s=data.settings;
+ return '<h2>Settings & imports</h2><article><h3>Checkout settings</h3><p>Taxes and service charge are off by default. The pilot adds service charge, then calculates tax on the subtotal plus service charge. Verify the treatment and menu pricing with Sonrisa before enabling.</p><form data-form="settings" class="row"><label>Operator name<input name="operator" required value="'+escapeHtml(s.operator)+'"></label><label>Service %<input name="service" type="number" min="0" max="100" step=".01" value="'+s.service+'"></label><label>Tax %<input name="tax" type="number" min="0" max="100" step=".01" value="'+s.tax+'"></label><label>Sides per main<input name="sides" type="number" min="0" max="10" value="'+s.sides+'"></label><button class="primary">Save settings</button></form></article>'+
+ '<article><h3>Import CSV</h3><p>Use the exported menu, recipe, or stock header. Ingredient IDs must already exist. Recipe imports replace recipes for listed items and clear their approval. Stock import posts count adjustments.</p><form data-form="import" class="row"><label>Import type<select name="kind">'+['menu','recipes','stock'].map(x=>opt(x)).join('')+'</select></label><label>CSV file<input name="file" required type="file" accept=".csv,text/csv"></label><button class="primary">Validate and import</button></form></article>'+
+ '<article><h3>Backup</h3><p>Data stays in this browser profile. Export a backup regularly. Import replaces the current pilot data.</p><div class="row"><button data-backup>Download backup</button><label>Restore backup<input type="file" accept=".json,application/json" id="restore"></label></div></article>';
+}
+const dialog=document.querySelector('#dialog');
+const closeButton='<button type="button" data-close>Cancel</button>';
+function show(html){document.querySelector('#dialogBody').innerHTML=html;dialog.showModal();}
+function menuForm(id){
+ const m=find(data.menu,id)??{id:'',name:'',price:0,station:'Kitchen',group:meal,recipe:[],note:'',review:false,disabled:false};
+ show('<h2>'+ (id?'Edit menu item':'Add menu item')+'</h2><form data-form="menu" data-id="'+m.id+'"><div class="row"><label>Name<input name="name" required value="'+escapeHtml(m.name)+'"></label><label>Price (XCD)<input name="price" type="number" min="0" step=".01" required value="'+m.price+'"></label><label>Category<select name="group">'+[meal,bite,side,'Bar'].map(g=>opt(g).replace('<option','<option '+(m.group===g?'selected':''))).join('')+'</select></label><label>Station<select name="station">'+['Kitchen','Bar'].map(g=>opt(g).replace('<option','<option '+(m.station===g?'selected':''))).join('')+'</select></label></div><h3>Ingredients per serving</h3><p>Enter quantities in the listed stock unit. Leave unused ingredients blank.</p><div class="cards">'+data.ingredients.map(i=>'<label>'+escapeHtml(i.name)+' · '+i.unit+'<input type="number" min="0" step=".001" name="r_'+i.id+'" value="'+(m.recipe.find(r=>r.ingredient===i.id)?.qty??'')+'"></label>').join('')+'</div><div class="row"><label>Menu note<input name="note" value="'+escapeHtml(m.note)+'"></label><label class="check"><input type="checkbox" name="review" '+(m.review?'checked':'')+'>Approved recipe</label><label class="check"><input type="checkbox" name="disabled" '+(m.disabled?'checked':'')+'>Unavailable</label></div><button class="primary">Save</button> '+closeButton+'</form>');
+}
+function ingredientForm(id){
+ const i=find(data.ingredients,id)??{id:'',name:'',unit:'kg',cost:0,minimum:0};
+ show('<h2>Ingredient</h2><form data-form="ingredient" data-id="'+i.id+'"><div class="row"><label>Name<input name="name" required value="'+escapeHtml(i.name)+'"></label><label>Stock UOM<input name="unit" '+(id?'readonly':'')+' required value="'+escapeHtml(i.unit)+'"></label><label>Cost per UOM<input name="cost" required type="number" min="0" step=".01" value="'+i.cost+'"></label><label>Low-stock threshold<input name="minimum" required type="number" min="0" step=".001" value="'+i.minimum+'"></label></div><button class="primary">Save</button> '+closeButton+'</form>');
+}
+const columns={
+ menu:['id','name','price','group','station','disabled','note'],recipes:['menu_id','ingredient_id','quantity'],stock:['location','ingredient_id','quantity'],
+ ledger:['time','ref','reason','location','ingredient','delta','operator'],sales:['receipt','date','type','reference','payment','subtotal','service','tax','total','refunded']
+};
+function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+function download(name,contents,type){
+ const url=URL.createObjectURL(new Blob([contents],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportCsv(kind){
+ const rows={
+  menu:data.menu.map(m=>columns.menu.map(k=>m[k])),
+  recipes:data.menu.flatMap(m=>m.recipe.map(r=>[m.id,r.ingredient,r.qty])),
+  stock:locations.flatMap(l=>data.ingredients.map(i=>[l,i.id,data.stock[l][i.id]??0])),
+  ledger:data.movements.map(m=>columns.ledger.map(k=>m[k])),
+  sales:data.orders.map(o=>[o.ref,o.time,o.type,o.reference,o.payment,o.totals.sub,o.totals.service,o.totals.tax,o.totals.total,!!o.refund])
+ }[kind];
+ download('Sonrisa_'+kind+'.csv',[columns[kind],...rows].map(row=>row.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+}
+function parseCsv(input){
+ const rows=[];let row=[],field='',quoted=false;
+ const text=input.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'&&quoted&&text[i+1]==='"'){field+='"';i++;}
+  else if(c==='"'){quoted=!quoted;}
+  else if(!quoted&&(c===','||c==='\n')){
+   row.push(field);field='';
+   if(c==='\n'){if(row.some(Boolean))rows.push(row);row=[];}
+  }else field+=c;
+ }
+ if(quoted)throw Error('Unclosed CSV quote.');row.push(field);if(row.some(Boolean))rows.push(row);
+ return rows;
+}
+function amount(raw,min=0,max=100000000){const v=Number(raw);if(raw==null||String(raw).trim()===''||!Number.isFinite(v)||v<min||v>max)throw Error('Enter a valid quantity, rate, or amount.');return v;}
+function importCsv(d,kind,input){
+ const [head,...rows]=parseCsv(input);
+ if(!head||head.join()!==columns[kind].join()||!rows.length||rows.some(r=>r.length!==head.length))throw Error('Invalid CSV. Use the matching export header.');
+ const seen=new Set();
+ const unique=id=>{if(seen.has(id))throw Error('Duplicate CSV key '+id);seen.add(id);};
+ if(kind==='menu'){
+  for(const [id,name,price,group,station,disabled,note] of rows){
+   unique(id);
+   if(!/^[\w-]+$/.test(id)||!name.trim()||![meal,bite,side,'Bar'].includes(group)||!['Kitchen','Bar'].includes(station)||!['true','false'].includes(disabled))throw Error('Invalid menu row '+id);
+   const existing=find(d.menu,id);
+   const incoming={id,name,price:amount(price),group,station,disabled:disabled==='true'||!existing?.recipe.length,note,review:false,recipe:existing?.recipe??[]};
+   if(existing)Object.assign(existing,incoming);else d.menu.push(incoming);
+  }
+ }else if(kind==='recipes'){
+  const recipes={};
+  for(const [id,ingredient,raw] of rows){
+   unique(id+'|'+ingredient);
+   if(!find(d.menu,id)||!find(d.ingredients,ingredient))throw Error('Unknown menu item or ingredient.');
+   (recipes[id]??=[]).push({ingredient,qty:amount(raw,.001)});
+  }
+  for(const [id,recipe] of Object.entries(recipes))Object.assign(find(d.menu,id),{recipe,review:false});
+ }else{
+  const changes=rows.map(([location,ingredient,raw])=>{
+   unique(location+'|'+ingredient);
+   if(!locations.includes(location)||!find(d.ingredients,ingredient))throw Error('Unknown location or ingredient.');
+   return {location,ingredient,delta:amount(raw)-(d.stock[location][ingredient]??0)};
+  });
+  adjust(d,changes,'CSV stock count','CSV-'+iso());
+ }
+ return 'Imported '+rows.length+' rows.';
+}
+function receipt(ref){
+ const o=data.orders.find(x=>x.ref===ref);
+ show('<h2>Sonrisa · '+o.ref+'</h2><p>'+escapeHtml(o.time)+' · '+escapeHtml(o.payment)+'</p>'+table(['Item','Qty','Amount'],o.lines.map(l=>[escapeHtml(l.name)+' '+l.sides.map(escapeHtml).join(', '),l.qty,currency(l.qty*l.price)]))+
+ '<p>Subtotal '+currency(o.totals.sub)+' · Service '+currency(o.totals.service)+' · Tax '+currency(o.totals.tax)+'</p><h3>Total '+currency(o.totals.total)+(o.refund?' · Refunded':'')+'</h3><button data-print>Print</button> '+closeButton);
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const a=b.dataset;
+ if(a.page){page=a.page;render();say('');}
+ if(a.category){category=a.category;render();}
+ if(a.close!==undefined)dialog.close();
+ if(a.add){
+  const m=find(data.menu,a.add);
+  if(m.group===meal&&data.settings.sides){
+   show('<h2>'+escapeHtml(m.name)+'</h2><p>Choose '+data.settings.sides+' sides.</p><form data-form="sides" data-id="'+m.id+'">'+data.menu.filter(s=>s.group===side&&!s.disabled).map(s=>'<label class="check"><input type="checkbox" name="side" value="'+s.id+'">'+escapeHtml(s.name)+(s.price?' + '+currency(s.price):'')+'</label>').join('')+'<p data-modal-error class="error" role="alert"></p><button class="primary">Add to order</button> '+closeButton+'</form>');
+  }else transact(d=>{d.cart.push(lineFor(d,a.add));return 'Added to order.';});
+ }
+ if(a.qty){const [i,q]=a.qty.split('|').map(Number);transact(d=>{d.cart[i].qty+=q;if(!d.cart[i].qty)d.cart.splice(i,1);});}
+ if(a.ticket){const [ref,st]=a.ticket.split('|');transact(d=>{const o=d.orders.find(x=>x.ref===ref);o.stations[st]=({Queued:'Preparing',Preparing:'Ready',Ready:'Served'}[o.stations[st]]??'Served');});}
+ if(a.edit!==undefined||a.newMenu!==undefined)menuForm(a.edit);
+ if(a.ingredient!==undefined||a.newIngredient!==undefined)ingredientForm(a.ingredient);
+ if(a.receipt)receipt(a.receipt);
+ if(a.refund)show('<h2>Refund '+a.refund+'</h2><form data-form="refund" data-id="'+a.refund+'"><div class="row"><label>Stock outcome<select name="mode">'+opt('Prepared / no stock returned','prepared')+opt('Unprepared / restore stock','restore')+'</select></label><label>Reason<input name="reason" required></label></div><p data-modal-error class="error" role="alert"></p><button class="primary">Record full refund</button> '+closeButton+'</form>');
+ if(a.export)exportCsv(a.export);
+ if(a.backup!==undefined)download('Sonrisa_backup.json',JSON.stringify(data,null,2),'application/json');
+ if(a.print!==undefined)window.print();
+});
+document.addEventListener('change',async e=>{
+ if(e.target.id==='mode'){document.querySelector('#destination').hidden=e.target.value!=='Transfer';}
+ if(e.target.id==='restore'&&e.target.files.length){
+  try{
+   const backup=JSON.parse(await e.target.files[0].text());
+   if(!backup||!Array.isArray(backup.menu)||!Array.isArray(backup.ingredients)||!Array.isArray(backup.orders)||!Array.isArray(backup.movements)||!Array.isArray(backup.cart)||!backup.settings||!Number.isInteger(backup.number)||locations.some(l=>!backup.stock?.[l]))throw Error('Invalid Sonrisa backup.');
+   if(confirm('Replace this browser’s current Sonrisa data with this backup?'))transact(d=>{for(const k of Object.keys(d))d[k]=backup[k];return 'Backup restored.';});
+  }catch(error){say(error.message,true);}
+ }
+});
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const form=e.target;const f=new FormData(form);const m=Object.fromEntries(f);
+ const mode=form.dataset.form,id=form.dataset.id;
+ let imported;
+ if(mode==='import'){try{imported=await m.file.text();}catch{say('Unable to read the CSV file.',true);return;}}
+ const ok=transact(d=>{
+  switch(mode){
+   case 'sides':d.cart.push(lineFor(d,id,f.getAll('side')));return 'Added to order.';
+   case 'sale':return sale(d,m);
+   case 'refund':return refund(d,id,m.mode,m.reason);
+   case 'batch':return prepareBatch(d,{...m,portions:amount(m.portions,.001),yieldQty:amount(m.yieldQty,.001)});
+   case 'stock':{
+    const {location,ingredient,ref,to}=m;const qty=amount(m.qty,m.mode==='Count'?0:.001);
+    const delta={Receive:qty,Transfer:-qty,Count:qty-(d.stock[location][ingredient]??0),Waste:-qty}[m.mode];
+    const changes=[{location,ingredient,delta}];
+    if(m.mode==='Transfer'){
+     if(location===to)throw Error('Choose a different destination.');
+     changes.push({location:to,ingredient,delta:qty});
+    }
+    adjust(d,changes,m.mode,ref);return 'Movement posted.';
+   }
+   case 'settings':d.settings={operator:m.operator.trim()||'Pilot operator',tax:amount(m.tax,0,100),service:amount(m.service,0,100),sides:amount(m.sides,0,10)};return 'Settings saved.';
+   case 'menu':{
+    const recipe=d.ingredients.filter(i=>Number(m['r_'+i.id])>0).map(i=>({ingredient:i.id,qty:amount(m['r_'+i.id],.001)}));
+    if(!recipe.length&&!m.disabled)throw Error('Enter a recipe or mark the item unavailable.');
+    if(!m.name.trim())throw Error('Enter an item name.');
+    const item={id:id||'m-'+Date.now(),name:m.name.trim(),price:amount(m.price),group:m.group,station:m.group===side?'Kitchen':m.station,note:m.note,recipe,disabled:!!m.disabled,review:!!m.review};
+    if(id)Object.assign(find(d.menu,id),item);else d.menu.push(item);return 'Menu item saved.';
+   }
+   case 'ingredient':{
+    if(!m.name.trim()||!m.unit.trim())throw Error('Ingredient name and unit are required.');
+    const item={id:id||'i-'+Date.now(),name:m.name.trim(),unit:m.unit.trim(),cost:amount(m.cost),minimum:amount(m.minimum)};
+    if(id)Object.assign(find(d.ingredients,id),item);else{d.ingredients.push(item);locations.forEach(l=>{d.stock[l][item.id]=0;});}return 'Ingredient saved.';
+   }
+   case 'import':return importCsv(d,m.kind,imported);
+   default:throw Error('Unknown operation.');
+  }
+ });
+ if(ok&&dialog.open)dialog.close();
+ if(!ok&&dialog.open){
+  let err=form.querySelector('[data-modal-error]');
+  if(!err){err=document.createElement('p');err.className='error';err.dataset.modalError='';err.setAttribute('role','alert');form.append(err);}
+  err.textContent=document.querySelector('#notice').textContent;
+ }
+});
+render();
+const installStatus=document.querySelector('#installStatus');
+const installButton=document.querySelector('#installApp');
+if(location.protocol==='file:'){
+ installStatus.textContent='Standalone file · Use the local launcher to install as an app.';
+}else if('serviceWorker' in navigator){
+ const manifest=document.createElement('link');
+ manifest.rel='manifest';manifest.href='./manifest.webmanifest';document.head.append(manifest);
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();installButton.hidden=false;
+  installButton.onclick=async()=>{installButton.hidden=true;await event.prompt();};
+ });
+ navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+  installStatus.textContent='Offline app files ready · Use the browser install menu if available.';
+ }).catch(()=>{installStatus.textContent='Offline app files unavailable in this session.';});
+}
+</script><style>[hidden]{display:none!important}@media print{header,nav,main,dialog button{display:none!important}dialog{position:static;width:100%;max-width:none;border:0}dialog::backdrop{background:transparent}}</style></html>
