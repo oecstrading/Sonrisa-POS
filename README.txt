@@ -29,3 +29,13 @@ Practice
 3. Add a prepared ingredient SKU, then post a batch with a test recipe and
    actual yield. Use the prepared SKU as a component in a separate sale recipe.
 4. Record a count and waste. Review the variance panel and export the ledger.
+
+WAITERS AND MANAGERS
+Use the training sign-in on the welcome screen. Waiter 1357, manager 2468.
+These profiles only demonstrate the role workflow. They are not real access
+control and can be bypassed by anyone with access to the file or browser.
+Open a shift before charging or refunding. Use Save open ticket for a table
+you intend to finish later. Open tickets do not reserve stock or send prep.
+In Purchasing, the manager can create single-item POs, receive in parts, and
+dispatch and receive transfers separately. Report valuation is an estimate.
+Labels print via the browser. No barcode or specialist printer certification.
