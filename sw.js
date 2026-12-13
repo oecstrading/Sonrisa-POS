@@ -1,4 +1,4 @@
-const cacheName = 'sonrisa-shell-v3';
+const cacheName = 'sonrisa-shell-v4';
 const shell = ['./Sonrisa_POS.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const urls = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 
