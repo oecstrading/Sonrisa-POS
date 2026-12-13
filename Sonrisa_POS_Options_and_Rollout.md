@@ -21,7 +21,7 @@ Loyverse plan and feature references: https://loyverse.com/en-us/pricing and htt
 ## Release sequence
 
 1. **Rehearse with sample data.** Verify menu prices, sides, stock transfers, sales, waste, and batch output. The download works as a local browser app and can be installed as a PWA. It is a single-device pilot using browser storage.
-2. **Prepare production data.** Preserve Loyverse exports, map SKUs and recipes, verify supplier pack conversions, approve opening balances by location and certify menu prices, tax settings and service charges. Keep uncertain snapper and unpriced drinks unavailable pending approval.
+2. **Prepare production data.** Preserve Loyverse exports, map SKUs and recipes, verify supplier pack conversions, approve opening balances by location and certify menu prices, tax settings and service charges. The demo uses EC$50 for each formerly pending snapper variant and the sample bar item. Confirm the live catalogue before cutover.
 3. **Finish and test the desktop build.** Install on a clean register, recover from a tested backup, complete an offline shift, validate receipt printing and secure manager operations. Add synced stations only after reconciliation and outage tests pass.
 4. **Cut over after reconciliation.** Trial alongside Loyverse using test or mirrored transactions without charging twice. Reconcile daily sales by tender and location balances to counts. Time-cut balances, record the final Loyverse receipt, post opening stock, and have the owner sign off before releasing the new till.
 
@@ -40,3 +40,12 @@ Reusable enhancements for other restaurants include import approval, recipe vers
 | Sales history | Local date filter and all-history CSV | Production retention, time-zone reconciliation, staff/site filters and backups |
 
 A published screen, a successful domain test and production acceptance are different evidence. Test both user roles on Sonrisa devices with side-by-side task timing, then sign off the remaining paid-feature requirements before taking Loyverse out of service.
+
+## Staff quick reference — illustrated demo
+
+- Waiter: start My shift with the opening float, tap a colored category and dish card, select the required sides, and enter a table or ticket name. Save and resume unpaid orders on the same browser. Charge posts the sale, deducts ingredients at the station, and sends tickets to Kitchen & bar. A configured Loyverse KDS can receive saved unpaid tickets, so staff must account for the timing difference during testing.
+- Manager: receive stock in Storeroom and use Purchasing to dispatch to Kitchen or Bar. Confirm receipt before using the destination stock. Work a shortage from the serving-location balance, recipe quantity and transfer status. Use Reports for full refund and select whether the stock can be returned.
+- Training limits: one tender on the pilot, external card payment record only, local ticket and register data, demo roles and browser printing. Demonstrate separate synced devices, split payment, kitchen routing before payment and the actual printer before production acceptance.
+- All five formerly pending demo lines are EC$50. Food cards illustrate dish groups with generated photography. Historical posted prices are retained.
+
+References: [Loyverse Open Tickets](https://help.loyverse.com/help/open-tickets), [device sync](https://help.loyverse.com/help/tickets-synchronizations), [KDS](https://help.loyverse.com/help/kitchen-display-system), [split payments](https://help.loyverse.com/help/payment-loyvers).
