@@ -1,0 +1,34 @@
+[
+  {
+    "name": "125 randomized sequences, capped and exactly reversed",
+    "status": "Passed"
+  },
+  {
+    "name": "Clean production initialization",
+    "status": "Passed"
+  },
+  {
+    "name": "One-use setup, distinct salts, failed login lockout",
+    "status": "Passed"
+  },
+  {
+    "name": "Production approvals, legacy import refusal, float confirmation",
+    "status": "Passed"
+  },
+  {
+    "name": "Cumulative mixed-tender credit notes and net liability",
+    "status": "Passed"
+  },
+  {
+    "name": "Full-only policy and alternate VAT basis",
+    "status": "Passed"
+  },
+  {
+    "name": "Destination failure warning, trading lock and recovery",
+    "status": "Passed"
+  },
+  {
+    "name": "State alteration detection and audit verification",
+    "status": "Passed"
+  }
+]
