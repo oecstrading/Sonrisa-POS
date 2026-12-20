@@ -1,0 +1,8 @@
+__pycache__/
+*.log
+*.sqlite*
+*.dpapi
+setup.txt
+build.json
+node_modules/
+reconciliation.csv

@@ -1,0 +1,156 @@
+{
+  "business": "Sonrisa",
+  "address": "QA register",
+  "currency": "XCD",
+  "logo": "",
+  "tables": [
+    "Takeaway",
+    "Table 1",
+    "Table 2",
+    "Table 3",
+    "Table 4",
+    "Table 5",
+    "Table 6",
+    "Table 7",
+    "Table 8"
+  ],
+  "suppliers": [
+    "QA Foods"
+  ],
+  "methods": [
+    "cash",
+    "card"
+  ],
+  "ingredients": [
+    "shrimp",
+    "chicken",
+    "fish",
+    "wings",
+    "potatoes",
+    "greens",
+    "orange",
+    "cake"
+  ],
+  "opening": {
+    "Store": {
+      "shrimp": 100000,
+      "chicken": 100000,
+      "fish": 100000,
+      "wings": 100000,
+      "potatoes": 100000,
+      "greens": 100000,
+      "orange": 100000,
+      "cake": 100000
+    },
+    "Kitchen": {
+      "shrimp": 100000,
+      "chicken": 100000,
+      "fish": 100000,
+      "wings": 100000,
+      "potatoes": 100000,
+      "greens": 100000,
+      "orange": 100000,
+      "cake": 100000
+    },
+    "Bar": {
+      "shrimp": 100000,
+      "chicken": 100000,
+      "fish": 100000,
+      "wings": 100000,
+      "potatoes": 100000,
+      "greens": 100000,
+      "orange": 100000,
+      "cake": 100000
+    }
+  },
+  "menu": {
+    "Shrimp in garlic cream": {
+      "category": "Mains",
+      "icon": "🍤",
+      "price": 5000,
+      "station": "Kitchen",
+      "recipe": {
+        "shrimp": 1000
+      },
+      "sort": 0
+    },
+    "Grilled chicken": {
+      "category": "Mains",
+      "icon": "🍗",
+      "price": 5000,
+      "station": "Kitchen",
+      "recipe": {
+        "chicken": 1000
+      },
+      "sort": 1
+    },
+    "Fish of the day": {
+      "category": "Mains",
+      "icon": "🐟",
+      "price": 5000,
+      "station": "Kitchen",
+      "recipe": {
+        "fish": 1000
+      },
+      "sort": 2
+    },
+    "Chicken wings": {
+      "category": "Bar bites",
+      "icon": "🍗",
+      "price": 5000,
+      "station": "Kitchen",
+      "recipe": {
+        "wings": 1000
+      },
+      "sort": 3
+    },
+    "Fries": {
+      "category": "Sides",
+      "icon": "🍟",
+      "price": 500,
+      "station": "Kitchen",
+      "recipe": {
+        "potatoes": 1000
+      },
+      "sort": 4
+    },
+    "Garden salad": {
+      "category": "Sides",
+      "icon": "🥗",
+      "price": 500,
+      "station": "Kitchen",
+      "recipe": {
+        "greens": 1000
+      },
+      "sort": 5
+    },
+    "Orange juice": {
+      "category": "Drinks",
+      "icon": "🍊",
+      "price": 1000,
+      "station": "Bar",
+      "recipe": {
+        "orange": 1000
+      },
+      "sort": 6
+    },
+    "Chocolate cake": {
+      "category": "Desserts",
+      "icon": "🍰",
+      "price": 600,
+      "station": "Kitchen",
+      "recipe": {
+        "cake": 1000
+      },
+      "sort": 7
+    }
+  },
+  "vat": 0,
+  "service": 0,
+  "other": 0,
+  "peripherals": {
+    "printer": "Browser",
+    "drawer": "Manual",
+    "scanner": "Keyboard"
+  }
+}

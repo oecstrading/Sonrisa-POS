@@ -1,0 +1,310 @@
+[
+  {
+    "test": "Initial eight products",
+    "status": "PASS"
+  },
+  {
+    "test": "Bundled food images",
+    "status": "PASS"
+  },
+  {
+    "test": "Add item subtotal",
+    "status": "PASS"
+  },
+  {
+    "test": "Collapse",
+    "status": "PASS"
+  },
+  {
+    "test": "Increase quantity",
+    "status": "PASS"
+  },
+  {
+    "test": "Decrease quantity",
+    "status": "PASS"
+  },
+  {
+    "test": "Hold ticket",
+    "status": "PASS"
+  },
+  {
+    "test": "Retrieve subtotal",
+    "status": "PASS"
+  },
+  {
+    "test": "Category filter",
+    "status": "PASS"
+  },
+  {
+    "test": "Search",
+    "status": "PASS"
+  },
+  {
+    "test": "Unsent payment review",
+    "status": "PASS"
+  },
+  {
+    "test": "Payment preview dialog",
+    "status": "PASS"
+  },
+  {
+    "test": "Credit note identifies receipt",
+    "status": "PASS"
+  },
+  {
+    "test": "Accounting export",
+    "status": "PASS"
+  },
+  {
+    "test": "Partial purchase delivery",
+    "status": "PASS"
+  },
+  {
+    "test": "Inventory filter",
+    "status": "PASS"
+  },
+  {
+    "test": "Inventory filter resets",
+    "status": "PASS"
+  },
+  {
+    "test": "Cash and settlement",
+    "status": "PASS"
+  },
+  {
+    "test": "Navigation: Dashboard",
+    "status": "PASS"
+  },
+  {
+    "test": "Dashboard width 1440",
+    "status": "PASS"
+  },
+  {
+    "test": "Dashboard width 1024",
+    "status": "PASS"
+  },
+  {
+    "test": "Dashboard width 768",
+    "status": "PASS"
+  },
+  {
+    "test": "Dashboard width 390",
+    "status": "PASS"
+  },
+  {
+    "test": "Navigation: Open tickets",
+    "status": "PASS"
+  },
+  {
+    "test": "Open tickets width 1440",
+    "status": "PASS"
+  },
+  {
+    "test": "Open tickets width 1024",
+    "status": "PASS"
+  },
+  {
+    "test": "Open tickets width 768",
+    "status": "PASS"
+  },
+  {
+    "test": "Open tickets width 390",
+    "status": "PASS"
+  },
+  {
+    "test": "Navigation: Tables",
+    "status": "PASS"
+  },
+  {
+    "test": "Tables width 1440",
+    "status": "PASS"
+  },
+  {
+    "test": "Tables width 1024",
+    "status": "PASS"
+  },
+  {
+    "test": "Tables width 768",
+    "status": "PASS"
+  },
+  {
+    "test": "Tables width 390",
+    "status": "PASS"
+  },
+  {
+    "test": "Navigation: Kitchen & bar",
+    "status": "PASS"
+  },
+  {
+    "test": "Kitchen & bar width 1440",
+    "status": "PASS"
+  },
+  {
+    "test": "Kitchen & bar width 1024",
+    "status": "PASS"
+  },
+  {
+    "test": "Kitchen & bar width 768",
+    "status": "PASS"
+  },
+  {
+    "test": "Kitchen & bar width 390",
+    "status": "PASS"
+  },
+  {
+    "test": "Navigation: Inventory",
+    "status": "PASS"
+  },
+  {
+    "test": "Inventory width 1440",
+    "status": "PASS"
+  },
+  {
+    "test": "Inventory width 1024",
+    "status": "PASS"
+  },
+  {
+    "test": "Inventory width 768",
+    "status": "PASS"
+  },
+  {
+    "test": "Inventory width 390",
+    "status": "PASS"
+  },
+  {
+    "test": "Navigation: Purchasing",
+    "status": "PASS"
+  },
+  {
+    "test": "Purchasing width 1440",
+    "status": "PASS"
+  },
+  {
+    "test": "Purchasing width 1024",
+    "status": "PASS"
+  },
+  {
+    "test": "Purchasing width 768",
+    "status": "PASS"
+  },
+  {
+    "test": "Purchasing width 390",
+    "status": "PASS"
+  },
+  {
+    "test": "Navigation: Menu & recipes",
+    "status": "PASS"
+  },
+  {
+    "test": "Menu & recipes width 1440",
+    "status": "PASS"
+  },
+  {
+    "test": "Menu & recipes width 1024",
+    "status": "PASS"
+  },
+  {
+    "test": "Menu & recipes width 768",
+    "status": "PASS"
+  },
+  {
+    "test": "Menu & recipes width 390",
+    "status": "PASS"
+  },
+  {
+    "test": "Navigation: Reports",
+    "status": "PASS"
+  },
+  {
+    "test": "Reports width 1440",
+    "status": "PASS"
+  },
+  {
+    "test": "Reports width 1024",
+    "status": "PASS"
+  },
+  {
+    "test": "Reports width 768",
+    "status": "PASS"
+  },
+  {
+    "test": "Reports width 390",
+    "status": "PASS"
+  },
+  {
+    "test": "Navigation: My shift",
+    "status": "PASS"
+  },
+  {
+    "test": "My shift width 1440",
+    "status": "PASS"
+  },
+  {
+    "test": "My shift width 1024",
+    "status": "PASS"
+  },
+  {
+    "test": "My shift width 768",
+    "status": "PASS"
+  },
+  {
+    "test": "My shift width 390",
+    "status": "PASS"
+  },
+  {
+    "test": "Navigation: Settings",
+    "status": "PASS"
+  },
+  {
+    "test": "Settings width 1440",
+    "status": "PASS"
+  },
+  {
+    "test": "Settings width 1024",
+    "status": "PASS"
+  },
+  {
+    "test": "Settings width 768",
+    "status": "PASS"
+  },
+  {
+    "test": "Settings width 390",
+    "status": "PASS"
+  },
+  {
+    "test": "Navigation: Register",
+    "status": "PASS"
+  },
+  {
+    "test": "Register width 1440",
+    "status": "PASS"
+  },
+  {
+    "test": "Register width 1024",
+    "status": "PASS"
+  },
+  {
+    "test": "Register width 768",
+    "status": "PASS"
+  },
+  {
+    "test": "Register width 390",
+    "status": "PASS"
+  },
+  {
+    "test": "Scanner keyboard simulation",
+    "status": "PASS"
+  },
+  {
+    "test": "Persistence",
+    "status": "PASS"
+  },
+  {
+    "test": "Disable staff account",
+    "status": "PASS"
+  },
+  {
+    "test": "No uncaught JavaScript errors",
+    "status": "PASS"
+  }
+]
