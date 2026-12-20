@@ -1,0 +1,7 @@
+PASS auth, permissions, timeout, edit/cancel, duplicate, stale revision, immutable trigger
+PASS day 1 {'gross': 59161, 'discount': 625, 'vat': 8050, 'service': 5850, 'other': 877, 'total': 73313, 'cash': 18420, 'card': 52590, 'closing': 28420, 'net': 71010, 'refunds': 2303, 'rice': 9750, 'juice': 4000}
+PASS day 2 {'gross': 59161, 'discount': 625, 'vat': 8050, 'service': 5850, 'other': 877, 'total': 73313, 'cash': 18420, 'card': 52590, 'closing': 28420, 'net': 71010, 'refunds': 2303, 'rice': 9750, 'juice': 4000}
+PASS day 3 {'gross': 59161, 'discount': 625, 'vat': 8050, 'service': 5850, 'other': 877, 'total': 73313, 'cash': 18420, 'card': 52590, 'closing': 28420, 'net': 71010, 'refunds': 2303, 'rice': 9750, 'juice': 4000}
+PASS day 4 {'gross': 59161, 'discount': 625, 'vat': 8050, 'service': 5850, 'other': 877, 'total': 73313, 'cash': 18420, 'card': 52590, 'closing': 28420, 'net': 71010, 'refunds': 2303, 'rice': 9750, 'juice': 4000}
+PASS day 5 {'gross': 59161, 'discount': 625, 'vat': 8050, 'service': 5850, 'other': 877, 'total': 73313, 'cash': 18420, 'card': 52590, 'closing': 28420, 'net': 71010, 'refunds': 2303, 'rice': 9750, 'juice': 4000}
+PASS over/short, backup integrity and full recovery

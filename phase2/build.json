@@ -1,0 +1,16 @@
+{
+  "version": "2.1.0-qa",
+  "date": "2026-12-20",
+  "commit": "7585f5cdd7c76e1b61602f893731843adeaac416",
+  "hashes": {
+    "index.html": "d1df17039ee96efc1b0fa7f6ca030f381c701629024845235e37b83cebc110a1",
+    "theme.css": "d3da5aa8d849630acda9a268d49b0bb8815324aecd364b939e44100b2dbdeb29",
+    "screens.js": "ddd5cb2a15aef2b6699d20c5f30f3adf2a68c9cdef27795930c1b7d472497da9",
+    "app.js": "2859907a01db4e0ab9f984c31eb264570ecd703c4484c90f3f470f6e5a5172c2",
+    "sw.js": "7d3ca3f17f2402164a1cbacd0aadd447a3aea4a4819cee644f48a96f90e9cf92",
+    "icon-192.png": "b3a24db97c16132cbb47b3883451313acef2cd2a7582e7379f544875eee50981",
+    "icon-512.png": "c29fa72df6e9025645815f41e4de5496a5d608cfb65569433dad1f11941331c9",
+    "manifest.webmanifest": "ca7178aa7522e94ebe54cbddb299cf8ae16577e9abb468d6c903b16b6dede604",
+    "register.py": "500c5236dbd6220467950878ab8837c906a37a31d0b79be9db7dcd9832f1137b"
+  }
+}
