@@ -71,6 +71,7 @@ class Handler(BaseHTTPRequestHandler):
             html=html.replace("localStorage.getItem(key)","desktopStore.getItem(key)").replace("localStorage.setItem(key,","desktopStore.setItem(key,")
             html=html.replace("<script>",bridge+"<script>",1)
             html=html.replace("'serviceWorker' in navigator","false")
+            html=html.replace("catch{data=initial();}","catch(e){document.body.textContent=\"Local database unavailable. Restart the register.\";throw e;}")
             return self.reply(200,html,"text/html; charset=utf-8")
         return self.reply(404,"{}")
     def do_POST(self):
