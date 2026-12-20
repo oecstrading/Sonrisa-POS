@@ -30,12 +30,12 @@ async function enter(id){await fill('name','testadmin');await fill('password',pa
  for(let i=0;i<5;i++)await click('[data-id=wizard] .primary');
  await p.waitForSelector('[data-id=user]');
  await page('My shift');await fill('cash',50);await submit('open');
- await page('Register');await page('Rice bowl');await page('Fruit juice');await submit('send');
+ await page('Register');await page('Shrimp in garlic cream');await page('Orange juice');await click('[data-act=route]');await p.waitForFunction(()=>document.querySelector('#message').textContent.includes('send'));
  await page('Kitchen & bar');assert.equal(await p.locator('[data-act=kitchen]').count(),2);
- await page('Register');await fill('cash',5);await submit('pay');
+ await page('Register');await click('[data-act=charge]');await fill('cash',10);await submit('pay');
  await p.waitForFunction(()=>document.querySelector('#message').textContent.includes('Remaining'));
- await fill('card','14.80');await fill('ref','QA-101');await click('[data-id=pay] button');await p.waitForSelector('dialog[open]');
- assert.ok((await p.innerText('#paper')).includes('19.80'));await click('dialog form button');
+ await click('[data-act=charge]');await fill('card','50.00');await fill('ref','QA-101');await click('[data-id=pay] button');await p.waitForSelector('#receipt[open]');
+ assert.ok((await p.innerText('#paper')).includes('60.00'));await click('#receipt form button');
  await page('Reports');await fill('cash',1);await fill('reason','synthetic');await submit('refund');
  const [csv]=await Promise.all([p.waitForEvent('download'),click('[data-act=csv]')]);
  assert.equal(fs.readFileSync(await csv.path(),'utf8').split('\n').length,4);
@@ -43,9 +43,9 @@ async function enter(id){await fill('name','testadmin');await fill('password',pa
  const q=await p.context().newPage();await q.goto(url);
  await q.fill('[name=name]','testadmin');await q.fill('[name=password]',password);await q.click('.primary');
  await q.waitForSelector('[data-act=page]');
- await page('My shift');await fill('cash',54);await fill('card',14.80);await click('[data-id=close] button');await p.waitForSelector('#message.error');assert.match(await p.innerText('#message'),/Conflict/);
+ await page('My shift');await fill('cash',59);await fill('card',50.00);await click('[data-id=close] button');await p.waitForSelector('#message.error');assert.match(await p.innerText('#message'),/Conflict/);
  await click('[data-act=refresh]');await p.waitForFunction(()=>document.querySelector('#message').textContent==='Refreshed');
- await fill('cash',54);await fill('card',14.80);await submit('close');
+ await fill('cash',59);await fill('card',50.00);await submit('close');
  assert.deepEqual(await p.evaluate(()=>[st.shifts.testadmin.variance,st.shifts.testadmin.cardVariance]),[0,0]);
  console.log('PASS simultaneous windows conflict and close');
  const session=await p.context().newCDPSession(p);
@@ -55,7 +55,7 @@ async function enter(id){await fill('name','testadmin');await fill('password',pa
  await p.context().route('**/*',route=>route.request().url().startsWith(url+'/')?route.continue():route.abort());
  await p.reload();await enter('login');
  await page('My shift');await fill('cash',10);await submit('open');
- await page('Register');await page('Fruit juice');await submit('send');await fill('cash',5);await submit('pay');
+ await page('Register');await page('Orange juice');await click('[data-act=route]');await p.waitForFunction(()=>document.querySelector('#message').textContent.includes('send'));await click('[data-act=charge]');await fill('cash',10);await submit('pay');
  await p.context().unrouteAll();await p.reload();await enter('login');
  assert.equal(await p.evaluate(()=>st.receipts.length),2);
  console.log('PASS renderer crash, service restart, restricted browser networking with loopback, reconnect');

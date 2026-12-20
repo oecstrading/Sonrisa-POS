@@ -16,6 +16,9 @@ roles = {
  'administrator':'config user migrate audit receive transfer waste void refund open close send pay approve kitchen cancel',
  'manager':'audit receive transfer waste void refund open close send pay approve kitchen cancel',
  'cashier':'open close send pay cancel', 'waiter':'send cancel', 'kitchen':'kitchen'}
+for name,rights in roles.items():
+    if 'send' in rights:roles[name]+=' hold'
+    if 'receive' in rights:roles[name]+=' purchase delivery count batch cashmove snapshot'
 def require(ok, msg='Invalid request'):
     if not ok: raise ValueError(msg)
 def dump(v): return json.dumps(v, sort_keys=True, separators=(',',':'), allow_nan=False)
@@ -165,7 +168,7 @@ def execute(s,u,a,b,tx):
         return {'employee':user,'role':s['users'][user]['role'],'disabled':bool(b.get('disable'))}
     if a=='config':
         new=b['config'];checkconfig(new)
-        require(not s['orders'] and all(x.get('closed') for x in s['shifts'].values()),'Close all checks first')
+        require(not s['orders'] and not any(p['left'] for p in s.get('po',{}).values()) and all(x.get('closed') for x in s['shifts'].values()),'Close all checks first')
         if not c:s['stock']=new['opening']
         else:require(set(c['ingredients'])<=set(new['ingredients']),'Keep inventory IDs')
         s['config']=new
@@ -179,6 +182,44 @@ def execute(s,u,a,b,tx):
         s.update(legacy=old,stock=new['opening'],config=new)
         return {'archived':len(old['orders']),'source':digest(old)}
     require(c,'Configure business first')
+    if a=='snapshot':
+        verify(db)
+        backup()
+        return dict(verified=True)
+    if a=='cashmove':
+        sh=shift(s,u)
+        q=number(b['amount'],10**9,1)
+        require(b['direction'] in ('In','Out'))
+        delta=q if b['direction']=='In' else -q
+        sh['openingAdjustment']=sh.get('openingAdjustment',0)+delta
+        return dict(shift=sh['id'],delta=delta,reason=label(b['reason']))
+    if a in ('purchase','delivery'):
+        po=s.setdefault('po',{})
+        key=label(b['po'])
+        q=number(b['quantity'],10**9,1)
+        if a=='purchase':
+            require(key not in po and b['supplier'] in c['suppliers'] and b['item'] in c['ingredients'],'Check PO, supplier and ingredient')
+            po[key]=dict(item=b['item'],supplier=b['supplier'],ordered=q,left=q,cost=number(b['cost']))
+        else:
+            require(key in po and po[key]['left']>=q,'Exceeds outstanding quantity')
+            ref=label(b['ref'])
+            require(not any(m['ref']==ref for m in s['movements']),'Receipt already posted')
+            move(s,b['location'],po[key]['item'],q,ref)
+            po[key]['left']-=q
+        return dict(po=key,quantity=q,record=po[key])
+    if a in ('count','batch'):
+        loc=b['location'];i=b['item'];ref=label(b['ref'])
+        require(not any(m['ref']==ref for m in s['movements']),'Duplicate reference')
+        q=number(b['quantity'])
+        if a=='count':move(s,loc,i,q-s['stock'][loc].get(i,0),ref)
+        else:
+            recipe=c['menu'][b['product']]['recipe']
+            require(i not in recipe and q>0)
+            portions=number(b['portions'],10000,1)
+            for ingredient,v in recipe.items():move(s,loc,ingredient,-v*portions,ref)
+            move(s,loc,i,q,ref)
+        return dict(location=loc,item=i,quantity=q,ref=ref)
+
     if a=='open':
         require(not s['shifts'].get(u) or s['shifts'][u].get('closed'),'Shift already open')
         s['shifts'][u]=dict(id=tx,opened=now(),opening=number(b['cash']),cash=0,card=0)
@@ -187,7 +228,7 @@ def execute(s,u,a,b,tx):
         sh=shift(s,u)
         require(not any(t.get('owner')==u for t in s['orders'].values()),'Finish part-paid tables')
         sh.update(closed=now(),counted=number(b['cash']),settled=number(b['card']))
-        sh.update(variance=sh['counted']-sh['opening']-sh['cash'],cardVariance=sh['settled']-sh['card'])
+        sh.update(variance=sh['counted']-sh['opening']-sh['cash']-sh.get('openingAdjustment',0),cardVariance=sh['settled']-sh['card'])
         return sh
     if a in ('receive','transfer','waste'):
         q=number(b['quantity'],10**9,1);i=b['item'];loc=b['location'];ref=label(b['ref'])
@@ -213,6 +254,18 @@ def execute(s,u,a,b,tx):
         return r
     table=label(b['table']);require(table in c['tables'])
     o=s['orders'].get(table)
+    if a=='hold':
+        require(not o or o.get('held'),'Cannot hold a routed order')
+        lines=b['lines']
+        require(lines and all(n in c['menu'] for n in lines))
+        s['orders'][table]=dict(held=True,table=table,id=tx,lines=lines,totals=calc(c,lines,0),payments=[],stations={},server=u)
+        return s['orders'][table]
+    if o and o.get('held'):
+        require(a in ('send','cancel','void'),'Send held ticket before payment')
+        if a=='send':o=None
+        else:
+            del s['orders'][table]
+            return dict(reason=label(b['reason']),id=o['id'])
     if a=='send':
         require(not o or not o['payments'],'Part-paid order locked')
         lines=b['lines'];require(lines and all(n in c['menu'] for n in lines))
@@ -341,7 +394,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return self.reply({'error':'Service error. Verify receipt history before retrying.'},code=500)
         self.reply(response)
-PUBLIC=['index.html','theme.css','app.js','sw.js','icon-192.png','icon-512.png','manifest.webmanifest']
+PUBLIC=['index.html','theme.css','screens.js','app.js','sw.js','icon-192.png','icon-512.png','manifest.webmanifest']
 if __name__=='__main__':
     HOME.mkdir(exist_ok=True,parents=True);BACK.mkdir(exist_ok=True)
     if len(sys.argv)>1 and sys.argv[1]=='restore':
