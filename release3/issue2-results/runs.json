@@ -1,0 +1,48 @@
+{
+  "build": "3021eef0a55a3d59fc8ce34fed7e4f261b205b66",
+  "version": "3.0.3",
+  "windows": "11",
+  "python": "3.14.0",
+  "runs": {
+    "labsmoke.py": {
+      "status": "Passed",
+      "exitCode": 0,
+      "output": "PASS installed clean production service, empty register, idempotent launcher, database diagnostics\nPASS production wizard approvals, isolated offline sale and reversing journal\nPASS service interruption, blocked financial UI, restart and transaction recovery\nPASS administrator shutdown and service port release"
+    },
+    "test_ui.py": {
+      "status": "Passed",
+      "exitCode": 0,
+      "output": "77 PASS 158.0.4370.61"
+    },
+    "browser.cjs": {
+      "status": "Passed",
+      "exitCode": 0,
+      "output": "PASS served assets 3021eef0a55a3d59fc8ce34fed7e4f261b205b66\nPASS wizard, float, table, routing, partial split, receipt, refund, journal export\nPASS simultaneous windows conflict and close\nPASS served assets 3021eef0a55a3d59fc8ce34fed7e4f261b205b66\nPASS renderer crash, service restart, restricted browser networking with loopback, reconnect"
+    },
+    "controls.py": {
+      "status": "Passed",
+      "exitCode": 0,
+      "output": "PASS supervisor discount, tender reference reuse, partial payment locks, post-payment kitchen, settlement difference and cashier restrictions"
+    },
+    "upgrade.py": {
+      "status": "Passed",
+      "exitCode": 0,
+      "output": "PASS same-schema application folder upgrade with paid sale and open shift"
+    },
+    "migration.cjs": {
+      "status": "Passed",
+      "exitCode": 0,
+      "output": "PASS Phase I migration, closed receipt archive and stock after reopen"
+    },
+    "release_tests.py": {
+      "status": "Passed",
+      "exitCode": 0,
+      "output": "PASS 125 randomized sequences, capped and exactly reversed\nPASS Clean production initialization\nPASS One-use setup, distinct salts, failed login lockout\nPASS Production approvals, legacy import refusal, float confirmation\nPASS Cumulative mixed-tender credit notes and net liability\nPASS Full-only policy and alternate VAT basis\nPASS Destination failure warning, trading lock and recovery\nPASS State alteration detection and audit verification"
+    },
+    "simulation.py": {
+      "status": "Passed",
+      "exitCode": 0,
+      "output": "PASS auth, permissions, timeout, edit/cancel, duplicate, stale revision, immutable trigger\nPASS day 1 {'gross': 152449, 'discount': 1625, 'vat': 20741, 'service': 15074, 'other': 2260, 'total': 188899, 'cash': 53060, 'card': 131909, 'closing': 63060, 'net': 184969, 'refunds': 3930, 'rice': 25250, 'juice': 10000, 'credit_gross': 3263, 'credit_discount': 125, 'credit_vat': 432, 'credit_service': 314, 'credit_other': 46}\nPASS day 2 {'gross': 151150, 'discount': 1625, 'vat': 20562, 'service': 14944, 'other': 2241, 'total': 187272, 'cash': 53060, 'card': 128655, 'closing': 63060, 'net': 181715, 'refunds': 5557, 'rice': 25000, 'juice': 10000, 'credit_gross': 4562, 'credit_discount': 125, 'credit_vat': 610, 'credit_service': 444, 'credit_other': 66}\nPASS day 3 {'gross': 149851, 'discount': 1625, 'vat': 20384, 'service': 14814, 'other': 2221, 'total': 185645, 'cash': 53060, 'card': 130282, 'closing': 63060, 'net': 183342, 'refunds': 2303, 'rice': 24750, 'juice': 10000, 'credit_gross': 1964, 'credit_discount': 125, 'credit_vat': 253, 'credit_service': 184, 'credit_other': 27}\nPASS day 4 {'gross': 152449, 'discount': 1625, 'vat': 20741, 'service': 15074, 'other': 2260, 'total': 188899, 'cash': 53060, 'card': 131909, 'closing': 63060, 'net': 184969, 'refunds': 3930, 'rice': 25250, 'juice': 10000, 'credit_gross': 3263, 'credit_discount': 125, 'credit_vat': 432, 'credit_service': 314, 'credit_other': 46}\nPASS day 5 {'gross': 151150, 'discount': 1625, 'vat': 20562, 'service': 14944, 'other': 2241, 'total': 187272, 'cash': 53060, 'card': 128655, 'closing': 63060, 'net': 181715, 'refunds': 5557, 'rice': 25000, 'juice': 10000, 'credit_gross': 4562, 'credit_discount': 125, 'credit_vat': 610, 'credit_service': 444, 'credit_other': 66}\nPASS day 6 {'gross': 149851, 'discount': 1625, 'vat': 20384, 'service': 14814, 'other': 2221, 'total': 185645, 'cash': 53060, 'card': 130282, 'closing': 63060, 'net': 183342, 'refunds': 2303, 'rice': 24750, 'juice': 10000, 'credit_gross': 1964, 'credit_discount': 125, 'credit_vat': 253, 'credit_service': 184, 'credit_other': 27}\nPASS day 7 {'gross': 152449, 'discount': 1625, 'vat': 20741, 'service': 15074, 'other': 2260, 'total': 188899, 'cash': 53060, 'card': 131909, 'closing': 63060, 'net': 184969, 'refunds': 3930, 'rice': 25250, 'juice': 10000, 'credit_gross': 3263, 'credit_discount': 125, 'credit_vat': 432, 'credit_service': 314, 'credit_other': 46}\nPASS day 8 {'gross': 151150, 'discount': 1625, 'vat': 20562, 'service': 14944, 'other': 2241, 'total': 187272, 'cash': 53060, 'card': 128655, 'closing': 63060, 'net': 181715, 'refunds': 5557, 'rice': 25000, 'juice': 10000, 'credit_gross': 4562, 'credit_discount': 125, 'credit_vat': 610, 'credit_service': 444, 'credit_other': 66}\nPASS day 9 {'gross': 149851, 'discount': 1625, 'vat': 20384, 'service': 14814, 'other': 2221, 'total': 185645, 'cash': 53060, 'card': 130282, 'closing': 63060, 'net': 183342, 'refunds': 2303, 'rice': 24750, 'juice': 10000, 'credit_gross': 1964, 'credit_discount': 125, 'credit_vat': 253, 'credit_service': 184, 'credit_other': 27}\nPASS day 10 {'gross': 152449, 'discount': 1625, 'vat': 20741, 'service': 15074, 'other': 2260, 'total': 188899, 'cash': 53060, 'card': 131909, 'closing': 63060, 'net': 184969, 'refunds': 3930, 'rice': 25250, 'juice': 10000, 'credit_gross': 3263, 'credit_discount': 125, 'credit_vat': 432, 'credit_service': 314, 'credit_other': 46}\nPASS over/short, backup integrity and full recovery"
+    }
+  }
+}
