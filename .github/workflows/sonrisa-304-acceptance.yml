@@ -1,0 +1,64 @@
+name: Sonrisa 3.0.4 Windows acceptance
+on:
+  push:
+    branches: [qa/sonrisa-commercial-ui-304]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: release3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dependencies
+        run: |
+          python -m pip install playwright
+          npm install --no-save playwright-core
+          python -m playwright install msedge
+      - name: Stamp exact source and verify syntax
+        run: |
+          python stamp.py ${{ github.sha }}
+          python -m py_compile register.py finance.py start.py
+          node --check app.js
+          node --check screens.js
+          node --check commercial.js
+          node --check sw.js
+      - name: Regression acceptance
+        run: python verify_release.py
+      - name: Package verified runtime
+        shell: pwsh
+        run: |
+          $build = Get-Content build.json | ConvertFrom-Json
+          $files = @($build.hashes.PSObject.Properties.Name) + @('build.json','start.py','Install-Sonrisa.cmd','Start-Sonrisa.cmd','Training.cmd','Diagnostics.cmd','START-HERE.md','OPERATIONS.md','customer-template.json')
+          New-Item -ItemType Directory -Force package/release3 | Out-Null
+          foreach ($f in $files) { Copy-Item $f package/release3/ -ErrorAction Stop }
+          Compress-Archive -Path package/release3 -DestinationPath Sonrisa-POS-3.0.4-Windows.zip
+          (Get-FileHash Sonrisa-POS-3.0.4-Windows.zip -Algorithm SHA256).Hash | Set-Content SHA256SUMS-304.txt
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Sonrisa-3.0.4-verified-Windows
+          path: |
+            release3/Sonrisa-POS-3.0.4-Windows.zip
+            release3/SHA256SUMS-304.txt
+            release3/build.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sonrisa-3.0.4-acceptance-evidence
+          path: |
+            release3/evidence/runs.json
+            release3/evidence/results.json
+            release3/evidence/*.png
+            release3/reconciliation.csv
+            release3/security.json
