@@ -75,8 +75,9 @@ with tempfile.TemporaryDirectory() as d:
             p.reload();p.get_by_text('Start the local QA service',exact=False).or_(p.get_by_text('Start the local register',exact=False)).first.wait_for()
             assert p.locator('[data-id=pay]').count()==0
             pid=start();p.reload();p.wait_for_selector('[data-id=login]')
-            fill('name','QAfixture');fill('password',password);submit('login')
+            fill('name','qafixture');fill('password',password);submit('login')
             p.wait_for_selector('[data-act=refresh]')
+            assert p.evaluate('auth.name')=='QAfixture'
             assert p.evaluate('st.receipts.length===1&&st.refunds.length===1')
             print('PASS service interruption, blocked financial UI, restart and transaction recovery',flush=True)
             nav('My shift');fill('cash',10);fill('card',0);submit('close');p.wait_for_selector('[data-id=open]')

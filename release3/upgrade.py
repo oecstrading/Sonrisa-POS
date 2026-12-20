@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as base:
                     for i,(a,b) in enumerate([('config',dict(config=c)),('open',dict(cash=100)),('send',dict(table='One',lines={'Rice':1},discount=0)),('pay',dict(table='One',cash=150,card=0))]):
                         old=post(a,**b,tx=secrets.token_hex(16),version=i+1)['state']
                 else:
-                    assert post('status')['build']['version']=='3.0.0'
+                    assert post('status')['build']['version']=='3.0.3'
                     new=post('login',name='QA',password=password)['state']
                     for k in ['stock','receipts','orders','movements','team','config','shifts']:assert old[k]==new[k]
                     print('PASS same-schema application folder upgrade with paid sale and open shift')

@@ -64,12 +64,38 @@ function draw(){
 }
 
 const sections=[['Business','business','address','country','contact','currency','footer'],['Service','tables','suppliers','methods','peripherals'],['Inventory','ingredients','opening'],['Menu and recipes','menu'],['Rates and review','vat','service','other']];
+let together=false;
+function fieldJSON(k,value){
+ try{return JSON.parse(value)}catch(e){throw Error(k+' - invalid JSON. '+e.message)}
+}
+async function collectPage(b){
+ for(const k of (together?sections.flatMap(row=>row.slice(1)):sections[step].slice(1))){
+ draft[k]=typeof draft[k]==='object'?fieldJSON(k,b[k]):typeof draft[k]==='number'?Number(b[k]):b[k].trim()}
+ if(b.logo?.size){if(b.logo.size>64000)throw Error('Logo too large');draft.logo=await new Promise((r,j)=>{const x=new FileReader();x.onload=()=>r(x.result);x.onerror=j;x.readAsDataURL(b.logo)})}
+ if(together||step===3)await attachPhoto(b.photo,b.photoName);
+
+ if(together||step===4){draft.backupPolicy=b.backupPolicy;draft.refundRule=b.refundRule;draft.taxService=b.taxService==='Yes'}
+}
 function wizard(){
- draft=configure(draft??(c.business?structuredClone(c):live?emptyConfig():sample()));
+ draft=configure(draft??(c.business?structuredClone(c):live?structuredClone(st.onboarding||emptyConfig()):sample()));
  const [title,...keys]=sections[step];
+ if(live&&together)return reviewAll();
  screenBox.innerHTML='<h2>Onboarding · '+(step+1)+' / 5 · '+title+'</h2><p>Prices in cents · rates in basis points (100 = 1%) · quantities in thousandths. Opening stock applies once. After saving, add employees and assign roles in Staff.</p>'+
- btn('template','Download JSON template')+input('import',live?'Load business configuration':'Load configuration or closed pilot backup','file')+
+ (live&&!c.business?'<p>Editable draft. Check prices, recipe portions, stock and VAT basis before trading. Rates are added to prices. Add suppliers before purchasing.</p>'+btn('saveDraft','Save draft without activation'):'')+
+ (step===0&&draft.logo?'<img alt="Current logo" width="112" src="'+esc(draft.logo)+'">'+btn('removeLogo','Remove logo'):'')+
+ (live?btn('configure','Configure Sonrisa'):'')+btn('template','Download JSON template')+input('import',live?'Load business configuration':'Load configuration or closed pilot backup','file')+
  form('wizard',keys.map(k=>typeof draft[k]==='object'?'<label>'+k+'<textarea name="'+k+'">'+esc(JSON.stringify(draft[k],null,2))+'</textarea></label>':input(k,k,typeof draft[k]==='number'?'number':'text',draft[k])).join('')+(step===0?input('logo','PNG or JPEG under 64 KB','file'):'')+(step===3?input('photoName','Exact menu item for photo')+input('photo','JPEG or PNG under 130 KB','file'):'')+(step===4?approvalFields():'')+(step?btn('back','Back'):'')+(step===4?'<pre>'+esc(JSON.stringify({...draft,logo:!!draft.logo},null,2))+'</pre>':''),step===4?'Validate and save':'Next')+btn('validation','Download validation report')
+}
+function reviewAll(){
+ const titles={vat:'VAT in basis points',other:'Other levy in basis points',service:'Service in basis points',opening:'Opening counts in thousandths',menu:'Items, prices in cents and recipes'};
+ const blocks=sections.map(([title,...keys],i)=>'<fieldset><legend>'+(i+1)+' / '+esc(title)+'</legend>'+
+ (i===0?((draft.logo?'<img alt="Current logo" width="96" src="'+esc(draft.logo)+'">'+btn('removeLogo','Remove logo'):'')+input('logo','Replace logo','file')):'')+
+ keys.map(k=>typeof draft[k]==='object'?'<label>'+esc(titles[k]||k)+'<textarea rows="'+(['opening','menu'].includes(k)?14:4)+'" name="'+k+'">'+esc(JSON.stringify(draft[k],null,2))+'</textarea></label>':input(k,titles[k]||k,typeof draft[k]==='number'?'number':'text',draft[k],'required')).join('')+
+ (i===3?input('photoName','Exact menu item for photo')+input('photo','JPEG or PNG','file'):'')+
+ (i===4?approvalFields():'')+'</fieldset>').join('');
+ screenBox.innerHTML='<h2>Review Sonrisa setup</h2><p>'+Object.keys(draft.menu).length+' items / '+draft.ingredients.length+' ingredients. Taxes are added at checkout. 100 basis points = 1%. Verify every opening count, including zeros.</p>'+
+ btn('single','Use five steps')+input('import','Load business configuration','file')+
+ form('wizard',blocks+(!c.business?btn('saveDraft','Save draft without activation'):''),'Validate and save')+btn('validation','Download validation report')
 }
 function convert(old){
  const d=sample();d.vat=Math.round(old.settings.tax*100);d.service=Math.round(old.settings.service*100);
@@ -83,8 +109,11 @@ function convert(old){
 document.addEventListener('change',async e=>{
  if(e.target.name!=='import'||!e.target.files.length)return;
  try{const obj=JSON.parse(await e.target.files[0].text());if(live&&(obj.orders||obj.training!==false))throw Error('Use a production template');const d=obj.orders?convert(obj):obj;
- for(const k of Object.keys(sample()))if(!(k in d))throw Error('Missing '+k);
- draft=d;legacy=obj.orders?obj:null;step=0;wizard();say('Loaded for review. Validate all five steps.')}catch(e){say(e.message,true)}
+ for(const k of Object.keys(sample()))if(!Object.hasOwn(d,k))throw Error('Missing '+k);
+ if(!Array.isArray(d.tables)||!Array.isArray(d.suppliers)||!Array.isArray(d.ingredients)||!d.menu||Array.isArray(d.menu)||typeof d.menu!=='object')throw Error('Check tables, suppliers, ingredients and menu')
+ for(const k in approvals)delete d[k];
+ if(live)await api('validateDraft',{config:d});
+ draft=d;legacy=obj.orders?obj:null;step=0;wizard();say('Loaded for review. Validate all five steps.')}catch(e){say('Import failed. '+e.message,true);e.target.value=''}
 });
 function download(file,text){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text]));a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
@@ -97,7 +126,7 @@ $('#print').onclick=()=>window.print();
 function reset(){cart=structuredClone(st.orders[table]?.lines||{});revision=st.version}
 async function post(action,b){
  const v=await api(action,b);touch();
- if(action==='hold')view='Open tickets'; if(action==='config'||action==='migrate'){cat='All';query='';draft=null;legacy=null;step=0;table='';view='Staff'}
+ if(action==='hold')view='Open tickets'; if(action==='config'||action==='migrate'){cat='All';query='';draft=null;legacy=null;together=false;step=0;table='';view='Staff'}
  reset();draw();say(v.warning||('Saved · '+action+' · revision '+st.version),!!v.warning);
  if(action==='pay'){$('#payment').close();$('#payment').replaceChildren()}if(action==='snapshot'||action==='close'||v.warning)connection(); if(v.result.receipt)receipt(v.result.receipt);
  if(!v.warning&&v.result.remaining)say('Remaining '+money(v.result.remaining))
@@ -116,7 +145,22 @@ document.addEventListener('click',async e=>{
  if(act==='kitchen')return await post(act,JSON.parse(val));
  if(act==='credit')return creditNote(st.refunds.find(r=>r.tx===val)); if(act==='receipt')return receipt(st.receipts.find(o=>o.id===val));
  if(act==='print'){$('#paper').textContent='TEST PRINT | 1234567890 | EC$ 12.34 | END';return $('#receipt').showModal()}
- if(act==='back')step--;
+ if(act==='configure'||act==='single'){
+   await collectPage(Object.fromEntries(new FormData(document.querySelector('form[data-id=wizard]'))));
+   if(act==='configure'&&!draft.business&&!draft.menu?.length&&!Object.keys(draft.menu).length){
+     const defaults=restaurantDefaults(),blank=emptyConfig();
+     for(const k of Object.keys(blank))if(JSON.stringify(draft[k])===JSON.stringify(blank[k]))draft[k]=defaults[k]
+   }
+   together=act==='configure';step=0;wizard();return
+ }
+ if(['back','saveDraft','removeLogo'].includes(act)){
+   await collectPage(Object.fromEntries(new FormData(document.querySelector('form[data-id=wizard]'))));
+   if(act==='back'){step--;return wizard()}
+   if(act==='removeLogo'){draft.logo='';return wizard()}
+   const saved=await api('saveDraft',{config:draft,draftId:st.draftId});
+   st.draftId=saved.draftId;st.onboarding=structuredClone(draft);
+   return say('Draft saved on this PC. Trading remains locked.')
+ }
  if(act==='validation')return download('validation.txt',$('#message').textContent);
  if(act==='template')return download('configuration.json',JSON.stringify(live?emptyConfig():configure(sample()),null,2));
  if(act==='audit')return download('activity.json',JSON.stringify((await api('audit')).events,null,2));
@@ -133,11 +177,8 @@ document.addEventListener('submit',async e=>{
  try{
  if(a==='scan')return say('Received '+b.scan.length+' characters · '+b.scan);
  if(a==='wizard'){
- for(const k of sections[step].slice(1)){
- draft[k]=typeof draft[k]==='object'?JSON.parse(b[k]):typeof draft[k]==='number'?Number(b[k]):b[k].trim()}
- if(b.logo?.size){if(b.logo.size>64000)throw Error('Logo too large');draft.logo=await new Promise((r,j)=>{const x=new FileReader();x.onload=()=>r(x.result);x.onerror=j;x.readAsDataURL(b.logo)})}
- if(step===3)await attachPhoto(b.photo,b.photoName);
- if(step<4){step++;return wizard()}
+ await collectPage(b);
+ if(!together&&step<4){step++;return wizard()}
  draft.backupPolicy=b.backupPolicy;draft.refundRule=b.refundRule;draft.taxService=b.taxService==='Yes';
  for(const k in approvals)draft[k]=Object.hasOwn(b,k);
  return await post(legacy?'migrate':'config',{config:draft,legacy})

@@ -28,3 +28,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif}header{background:#104c3f;paddi
 .photo5{background-position:33.333% 100%}
 .photo6{background-position:66.667% 100%}
 .photo7{background-position:100.000% 100%}
+
+form[data-id=wizard] fieldset{min-width:0;border:1px solid #bed7cd;border-radius:12px;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;background:white;margin:14px 0;grid-column:1/-1}
+fieldset legend{color:#09644c;font-size:1.1rem;font-weight:700}
+fieldset label:has(textarea){grid-column:1/-1}
+fieldset textarea{font:14px/1.5 Consolas,monospace;min-height:100px;width:100%;resize:vertical}
+#message.error{position:sticky;top:0;z-index:50;background:#fff1ef;padding:12px}

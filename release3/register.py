@@ -37,7 +37,7 @@ def label(x):
 def uid(): return uuid.uuid4().hex
 def now(): return dt.datetime.now(dt.timezone(dt.timedelta(hours=-4))).isoformat()
 def pw(p,salt):
-    require(isinstance(p,str) and 12<=len(p)<=128,'Use 12–128 characters')
+    require(isinstance(p,str) and 12<=len(p)<=128,'Use 12â€“128 characters')
     return hashlib.pbkdf2_hmac('sha256',p.encode(),bytes.fromhex(salt),600000).hex()
 def account(p,role):
     require(role in roles)
@@ -130,6 +130,13 @@ def commit(s,u,a,tx,details):
         except Exception: LAST_ERROR='Backup failed. Stop trading and check destination.'
     if LAST_ERROR:return LAST_ERROR
     return ''
+def employee_name(s,name):
+    # Preserve exact legacy names, including case-colliding accounts.
+    users=s['users']
+    if name in users or not name.isascii():return name
+    matches=[n for n in users if n.casefold()==name.casefold()]
+    return matches[0] if len(matches)==1 else name
+
 def identify(s,u,p):
     key=u.casefold()
     recent=[t for t in attempts.get(key,[]) if time.monotonic()-t<300]
@@ -141,12 +148,12 @@ def identify(s,u,p):
         raise ValueError('Access denied')
     attempts.pop(key,None)
     return acct['role']
-def checkconfig(c):
+def checkconfig(c,*,review=False):
     for k in ['business','currency','address']: label(c[k])
     require(re.fullmatch('[A-Z]{3}',c['currency']))
     for key in ['vat','service','other']:number(c[key],10000)
     for k in ['tables','suppliers','methods','ingredients']:
-        require(isinstance(c[k],list) and len(c[k]) and len(set(c[k]))==len(c[k]),k)
+        require(isinstance(c[k],list) and (k=='suppliers' or len(c[k])) and len(set(c[k]))==len(c[k]),k)
         for v in c[k]:
             label(v);require(v not in ('__proto__','constructor','prototype'))
     require(type(c.get('taxService',True)) is bool)
@@ -161,7 +168,7 @@ def checkconfig(c):
         require(all(set(c['opening'][loc])==set(c['ingredients']) for loc in ['Kitchen','Bar','Store']),'Enter each opening balance including zero')
         require(all(c.get(k) for k in ['country','contact','footer','refundRule']))
         require({'kitchenPrinter','touchscreen','terminal'}<=set(c['peripherals']))
-        require(all(c.get(k) is True for k in ['confirmMenu','confirmRates','confirmStock','confirmBusiness']),'Confirm prices, taxes, business details and stock')
+        if not review:require(all(c.get(k) is True for k in ['confirmMenu','confirmRates','confirmStock','confirmBusiness']),'Confirm prices, taxes, business details and stock')
         require(c.get('training') is False,'Use production configuration')
     for val in c['peripherals'].values(): label(val)
     require(not c['logo'] or (len(c['logo'])<90000 and re.fullmatch('data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+',c['logo'])))
@@ -170,9 +177,9 @@ def checkconfig(c):
         if m.get('photo'):require(len(m['photo'])<180000 and re.fullmatch('data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+',m['photo']))
         require(name not in ['__proto__','constructor','prototype'])
         label(name);number(m['price'],10000000)
-        require(m['station'] in ['Kitchen','Bar'] and m['recipe'])
+        require(m['station'] in ['Kitchen','Bar'] and m['recipe'],'Check station and recipe for '+name)
         for i,q in m['recipe'].items():
-            require(i in c['ingredients']);number(q,10000000,1)
+            require(i in c['ingredients'],'Unknown recipe ingredient in '+name+' / '+str(i));number(q,10000000,1)
     for place in ['Kitchen','Bar','Store']:
         for i,q in c['opening'][place].items():
             require(i in c['ingredients']);number(q)
@@ -201,6 +208,7 @@ def execute(s,u,a,b,tx):
     c=s['config']
     if a=='user':
         user=label(b['name'])
+        require(user in s['users'] or not any(n.casefold()==user.casefold() for n in s['users']),'Employee already exists with different capitalization')
         require(user not in ('__proto__','constructor','prototype'))
         require(not any(o.get('owner')==user for o in s['orders'].values()) and (not s['shifts'].get(user) or s['shifts'][user].get('closed')),'Close employee shift first')
         require(user!=u and re.fullmatch('[A-Za-z0-9._-]+',user))
@@ -327,7 +335,7 @@ def execute(s,u,a,b,tx):
         if discount:
             approver=u
             if 'approve' not in roles[s['users'][u]['role']].split():
-                approver=label(b['approver'])
+                approver=employee_name(s,label(b['approver']))
                 require('approve' in roles[identify(s,approver,b['approval'])].split(),'Supervisor required')
         totals=calc(c,lines,discount)
         oid=o['id'] if o else tx
@@ -392,7 +400,9 @@ def api(b,token):
             require(not s['users'] and secrets.compare_digest(b['code'],(HOME/'setup.txt').read_text().strip()),'Invalid activation')
             require(re.fullmatch('[A-Za-z0-9._-]+',u))
             s['users'][u]=account(b['password'],'administrator')
-        else: identify(s,u,b['password'])
+        else:
+            u=employee_name(s,u)
+            identify(s,u,b['password'])
         warning=commit(s,u,a,uid(),{})
         if a=='setup': (HOME/'setup.txt').unlink(missing_ok=True)
         token=secrets.token_urlsafe(32)
@@ -405,6 +415,27 @@ def api(b,token):
         return {'locked':True}
     sessions[token]=(u,time.monotonic())
     role=s['users'][u]['role'];permissions=roles[role].split()
+    pending=HOME/'onboarding.dpapi'
+    if a=='validateDraft':
+        require(LIVE and role=='administrator','Administrator required')
+        try:checkconfig(b['config'],review=True)
+        except KeyError as exc:raise ValueError('Missing configuration field '+str(exc))
+        except (TypeError,AttributeError):raise ValueError('Check menu, recipes, devices and opening counts')
+        return {'valid':True}
+    if a=='saveDraft':
+        require(LIVE and role=='administrator' and not s['config'],'Draft only available before activation')
+        data=b['config']
+        for key in ('confirmBusiness','confirmMenu','confirmRates','confirmStock'):data.pop(key,None)
+        checkconfig(data,review=True)
+        require(len(dump(data).encode())<6500000,'Reduce draft size')
+        current=hashlib.sha256(pending.read_bytes()).hexdigest() if pending.exists() else ''
+        require(current==b.get('draftId'),'Draft changed in another window. Reload before editing.')
+        encrypted=protect(dump(data).encode())
+        tmp=pending.with_suffix('.tmp')
+        tmp.write_bytes(encrypted)
+        require(json.loads(protect(tmp.read_bytes(),True))==data,'Draft verification failed')
+        tmp.replace(pending)
+        return {'draftId':hashlib.sha256(encrypted).hexdigest()}
     if a=='shutdown':
         require(role=='administrator' and b.get('version')==s['version'],'Administrator refresh required')
         require(not s['orders'] and all(v.get('closed') for v in s['shifts'].values()),'Close orders and shifts before shutting down')
@@ -424,6 +455,16 @@ def api(b,token):
         result=execute(s,u,a,b,tx)
         warning=commit(s,u,a,tx,result)
     if 'audit' in permissions:s['liability']=summary(s)
+    if LIVE and role=='administrator' and not s['config']:
+        s['draftId']=''
+        if pending.exists():
+            try:
+                raw=pending.read_bytes()
+                data=json.loads(protect(raw,True))
+                checkconfig(data,review=True)
+                s['onboarding']=data
+                s['draftId']=hashlib.sha256(raw).hexdigest()
+            except Exception:warning='Cannot read protected draft. Reimport your JSON.'
     users=s.pop('users')
     if role=='administrator':s['team']={n:[v['role'],v.get('disabled',False)] for n,v in users.items()}
     s['legacyCount']=len(s.pop('legacy',{}).get('orders',[]))
