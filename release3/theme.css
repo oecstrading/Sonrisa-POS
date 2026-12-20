@@ -34,3 +34,31 @@ fieldset legend{color:#09644c;font-size:1.1rem;font-weight:700}
 fieldset label:has(textarea){grid-column:1/-1}
 fieldset textarea{font:14px/1.5 Consolas,monospace;min-height:100px;width:100%;resize:vertical}
 #message.error{position:sticky;top:0;z-index:50;background:#fff1ef;padding:12px}
+
+
+/* Commercial register refinement: presentation only, no persistence changes. */
+header{position:sticky;top:0;z-index:20;min-height:56px;gap:12px}
+header strong{font-size:18px}header #logo[hidden]{display:none}
+.shell{align-items:flex-start}
+aside{position:sticky;top:56px;max-height:calc(100dvh - 56px);overflow:auto;width:190px;padding:8px}
+nav button{min-height:44px;border-radius:6px;padding:10px 12px}
+nav button.active{box-shadow:inset 4px 0 #a7e8cb}
+main{padding:16px}
+.register{grid-template-columns:minmax(0,1fr) minmax(300px,35%);gap:12px}
+.register #products{grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px}
+.product{min-height:145px;font-weight:600;box-shadow:0 1px 3px #142e2010}
+.product b{font-size:14px;line-height:1.25}
+.product .dish{aspect-ratio:1.65}
+.categories{gap:6px;margin:10px 0}
+.categories button{min-height:44px}
+.ticket{top:68px;max-height:calc(100dvh - 80px);overflow:auto;padding:14px}
+.ticket h2{margin:0 0 12px;font-size:19px}
+.ticket .primary{min-height:56px;font-size:20px;font-weight:700}
+.ticket .actions button{flex:1}
+.ticket .line button{min-width:44px;min-height:44px}
+.metric{box-shadow:0 2px 6px #142e2010}
+.table-wrap th{position:sticky;top:0}
+@media(max-width:1000px){aside{width:155px}.register{grid-template-columns:minmax(0,1fr) minmax(270px,42%)}}
+@media(max-width:760px){.register{grid-template-columns:1fr}.ticket{position:static;max-height:none}aside{position:static;max-height:none}}
+@media(max-width:550px){aside{width:100%}header strong{font-size:16px}main{padding:10px}.register #products{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{header,aside{display:none!important}}
