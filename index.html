@@ -117,12 +117,12 @@ function initial(){
  return {menu:copy(menu),ingredients:copy(ingredients),stock,orders:[],movements:[],cart:[],settings:{tax:0,service:0,sides:3,operator:'Pilot operator'},number:1};
 }
 let data;try{data=JSON.parse(localStorage.getItem(key))??initial();}catch{data=initial();}
-let page='Sales',category=meal,session=null,historyFrom='',historyTo='';
+let page='Sales',category=meal,session=null,historyFrom='',historyTo='',menuSearch='';
 const demoStaff={waiter:{name:'Demo Waiter',pin:'1357',pages:['Sales','Open tickets','Kitchen & bar','My shift']},
  manager:{name:'Demo Manager',pin:'2468',pages:['Sales','Open tickets','Kitchen & bar','Inventory','Purchasing','Menu & recipes','Reports','My shift','Settings']}};
 function newId(){return Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');}
 function normalize(d){
- d.held??=[];d.purchases??=[];d.transfers??=[];d.shifts??=[];d.activeTicket??=null;d.cartOwner??=null;
+ d.audit??=[];d.held??=[];d.purchases??=[];d.transfers??=[];d.shifts??=[];d.activeTicket??=null;d.cartOwner??=null;
  return d;
 }
 normalize(data);
@@ -208,7 +208,7 @@ function say(message,error=false){
  const el=document.querySelector('#notice');el.textContent=message;el.className='notice'+(error?' error':'');
 }
 function transact(work){
- try{const draft=normalize(copy(data));if(session)draft.settings.operator=demoStaff[session].name;const result=work(draft);draft.cartOwner=draft.cart.length?(draft.cartOwner??session):null;localStorage.setItem(key,JSON.stringify(draft));data=draft;render();say(result||'Saved.');return true;}
+ try{const stored=localStorage.getItem(key);if(stored&&JSON.stringify(normalize(JSON.parse(stored)))!==JSON.stringify(data))throw Error('Register data changed in another window. Reload before continuing.');const draft=normalize(copy(data));if(session)draft.settings.operator=demoStaff[session].name;const result=work(draft);draft.audit??=[];draft.audit.push({id:newId(),time:iso(),actor:session||'system',action:String(result||'Register update')});draft.cartOwner=draft.cart.length?(draft.cartOwner??session):null;localStorage.setItem(key,JSON.stringify(draft));data=draft;render();say(result||'Saved.');return true;}
  catch(e){say(e.message,true);return false;}
 }
 function adjust(d,changes,reason,ref){
@@ -257,12 +257,14 @@ function sale(d,meta){
  const sh=openShift(d);if(!sh)throw Error('Open your shift before charging a ticket.');
  const ref='SON-'+String(d.number).padStart(5,'0');
  const lines=copy(d.cart);
+ const due=totals(lines,d.settings).total;
+ if(meta.payment==='Cash'){const tender=amount(meta.tender,due);meta.tender=tender;meta.change=(cents(tender)-cents(due))/100;}else{meta.tender=null;meta.change=null;}
  if(lines.some(l=>!l.recipe.length))throw Error('All sale items require a recipe or direct-stock component.');
  const changes=lines.flatMap(l=>l.recipe.map(r=>({ingredient:r.ingredient,location:r.location,delta:-r.qty*l.qty})));
  adjust(d,changes,'Sale consumption',ref);
  const stations=Object.fromEntries([...new Set(lines.map(l=>l.station))].map(s=>[s,'Queued']));
  const order={ref,time:iso(),operator:d.settings.operator,...meta,shift:sh.id,lines,stations,totals:totals(lines,d.settings),changes};
- d.orders.push(order);d.number++;d.cart=[];if(d.activeTicket)d.held=d.held.filter(h=>h.id!==d.activeTicket);d.activeTicket=null;return 'Posted '+ref+' · '+currency(order.totals.total);
+ d.orders.push(order);d.number++;d.cart=[];if(d.activeTicket)d.held=d.held.filter(h=>h.id!==d.activeTicket);d.activeTicket=null;return 'Posted '+ref+' · '+currency(order.totals.total)+(order.change!=null?' · Change '+currency(order.change):'');
 }
 function refund(d,ref,mode,reason){
  const order=d.orders.find(o=>o.ref===ref);
@@ -319,9 +321,9 @@ function menuCard(m){
 }
 function salesView(){
  const t=totals(data.cart,data.settings);
- return '<div class="layout"><section class="menu-panel"><h2>Register</h2><div class="row">'+[meal,bite,side,'Bar'].map(g=>'<button data-category="'+g+'" class="'+(category===g?'active':'')+'">'+g+'</button>').join('')+'</div><div class="cards">'+data.menu.filter(m=>m.group===category).map(menuCard).join('')+'</div></section><aside class="register-summary"><h2>Current ticket</h2>'+
+ return '<div class="layout"><section class="menu-panel"><h2>Register</h2><form data-form="menu-search" class="row"><input name="query" placeholder="Search all items" aria-label="Search menu" value="'+escapeHtml(menuSearch)+'"><button>Search</button><button type="button" data-clear-search>Clear</button></form><div class="row">'+[meal,bite,side,'Bar'].map(g=>'<button data-category="'+g+'" class="'+(category===g?'active':'')+'">'+g+'</button>').join('')+'</div><div class="cards">'+data.menu.filter(m=>(menuSearch?m.name.toLowerCase().includes(menuSearch.toLowerCase()):m.group===category)).map(menuCard).join('')+'</div></section><aside class="register-summary"><h2>Current ticket</h2>'+
  (data.cart.length?data.cart.map((l,i)=>'<article><strong>'+escapeHtml(l.name)+'</strong><div class="muted">'+l.sides.map(escapeHtml).join(', ')+'</div><div class="row"><button data-qty="'+i+'|-1">−</button>'+l.qty+'<button data-qty="'+i+'|1">+</button>'+currency(l.price*l.qty)+'</div><small>'+l.station+(l.review?'':' · sample recipe')+'</small></article>').join(''):'<p class="muted">Select a menu item.</p>')+
- '<p>Subtotal '+currency(t.sub)+' · Service '+currency(t.service)+' · Tax '+currency(t.tax)+'</p><h3>Total '+currency(t.total)+'</h3><form data-form="sale"><div class="row"><label>Order type<select name="type">'+['Dine-in','Pickup','Delivery'].map(x=>opt(x)).join('')+'</select></label><label>Table or reference<input name="reference" maxlength="50"></label><label>Payment recorded<select name="payment">'+['Cash','Card (external terminal)','Other'].map(x=>opt(x)).join('')+'</select></label></div><button class="primary" '+(!data.cart.length?'disabled':'')+'>Charge and route tickets</button></form><form class="row" data-form="hold"><label>Ticket or table name<input name="ref" required maxlength="50"></label><button class="hold-button" '+(!data.cart.length?'disabled':'')+'>Save open ticket</button></form></aside></div>';
+ '<p>Subtotal '+currency(t.sub)+' · Service '+currency(t.service)+' · Tax '+currency(t.tax)+'</p><h3>Total '+currency(t.total)+'</h3><form data-form="sale"><div class="row"><label>Order type<select name="type">'+['Dine-in','Pickup','Delivery'].map(x=>opt(x)).join('')+'</select></label><label>Table or reference<input name="reference" maxlength="50"></label><label>Payment recorded<select name="payment">'+['Cash','Card (external terminal)','Other'].map(x=>opt(x)).join('')+'</select></label><label>Cash received (XCD)<input name="tender" type="number" min="0" step=".01" value="'+t.total.toFixed(2)+'"></label></div><button class="primary" '+(!data.cart.length?'disabled':'')+'>Charge and route tickets</button></form><form class="row" data-form="hold"><label>Ticket or table name<input name="ref" required maxlength="50"></label><button class="hold-button" '+(!data.cart.length?'disabled':'')+'>Save open ticket</button></form></aside></div>';
 }
 function ticketsView(){
  return '<h2>Kitchen & bar tickets</h2><div class="layout">'+['Kitchen','Bar'].map(st=>'<section><h3>'+st+'</h3>'+ (data.orders.filter(o=>!o.refund&&o.stations[st]).slice().reverse().map(o=>'<article><b>'+o.ref+' · '+escapeHtml(o.type)+' '+escapeHtml(o.reference)+'</b><p>'+o.lines.filter(l=>l.station===st).map(l=>l.qty+' × '+escapeHtml(l.name)+' '+(l.sides.length?'('+l.sides.map(escapeHtml).join(', ')+')':'')).join('<br>')+'</p><div class="row">'+escapeHtml(o.stations[st])+(o.stations[st]==='Served'?'':' <button data-ticket="'+o.ref+'|'+st+'">'+({Queued:'Start preparation',Preparing:'Mark ready',Ready:'Mark served'}[o.stations[st]])+'</button>')+'</div></article>').join('')||'<p>No tickets yet.</p>')+'</section>').join('')+'</div>';
@@ -359,7 +361,7 @@ function settingsView(){
  const s=data.settings;
  return '<h2>Settings & imports</h2><article><h3>Checkout settings</h3><p>Taxes and service charge are off by default. The pilot adds service charge, then calculates tax on the subtotal plus service charge. Verify the treatment and menu pricing with Sonrisa before enabling.</p><form data-form="settings" class="row"><label>Operator name<input name="operator" required value="'+escapeHtml(s.operator)+'"></label><label>Service %<input name="service" type="number" min="0" max="100" step=".01" value="'+s.service+'"></label><label>Tax %<input name="tax" type="number" min="0" max="100" step=".01" value="'+s.tax+'"></label><label>Sides per main<input name="sides" type="number" min="0" max="10" value="'+s.sides+'"></label><button class="primary">Save settings</button></form></article>'+
  '<article><h3>Import CSV</h3><p>Use the exported menu, recipe, or stock header. Ingredient IDs must already exist. Recipe imports replace recipes for listed items and clear their approval. Stock import posts count adjustments.</p><form data-form="import" class="row"><label>Import type<select name="kind">'+['menu','recipes','stock'].map(x=>opt(x)).join('')+'</select></label><label>CSV file<input name="file" required type="file" accept=".csv,text/csv"></label><button class="primary">Validate and import</button></form></article>'+
- '<article><h3>Backup</h3><p>Data stays in this browser profile. Export a backup regularly. Import replaces the current pilot data.</p><div class="row"><button data-backup>Download backup</button><label>Restore backup<input type="file" accept=".json,application/json" id="restore"></label></div></article>';
+ '<article><h3>Backup</h3><p>Data stays in this browser profile. Export a backup regularly. Import replaces the current pilot data.</p><div class="row"><button data-backup>Download backup</button><button data-audit>Export activity log</button><label>Restore backup<input type="file" accept=".json,application/json" id="restore"></label></div></article>';
 }
 const dialog=document.querySelector('#dialog');
 const closeButton='<button type="button" data-close>Cancel</button>';
@@ -440,7 +442,7 @@ function importCsv(d,kind,input){
 function receipt(ref){
  const o=data.orders.find(x=>x.ref===ref);
  show('<h2>Sonrisa · '+o.ref+'</h2><p>'+escapeHtml(o.time)+' · '+escapeHtml(o.payment)+'</p>'+table(['Item','Qty','Amount'],o.lines.map(l=>[escapeHtml(l.name)+' '+l.sides.map(escapeHtml).join(', '),l.qty,currency(l.qty*l.price)]))+
- '<p>Subtotal '+currency(o.totals.sub)+' · Service '+currency(o.totals.service)+' · Tax '+currency(o.totals.tax)+'</p><h3>Total '+currency(o.totals.total)+(o.refund?' · Refunded':'')+'</h3><button data-print>Print</button> '+closeButton);
+ '<p>Subtotal '+currency(o.totals.sub)+' · Service '+currency(o.totals.service)+' · Tax '+currency(o.totals.tax)+'</p><h3>Total '+currency(o.totals.total)+(o.refund?' · Refunded':'')+'</h3>'+(o.change!=null?'<p>Cash received '+currency(o.tender)+' · Change '+currency(o.change)+'</p>':'')+'<button data-print>Print</button> '+closeButton);
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -462,7 +464,7 @@ document.addEventListener('click',e=>{
   d.activeTicket=h.id;d.cart=copy(h.lines);d.cartOwner=session;page='Sales';return 'Resumed '+h.ref+'.';
  });
  if(a.page&&demoStaff[session].pages.includes(a.page)){page=a.page;render();say('');}
- if(a.category){category=a.category;render();}
+ if(a.clearSearch!==undefined){menuSearch='';render();} if(a.category){category=a.category;menuSearch='';render();}
  if(a.close!==undefined)dialog.close();
  if(a.add){
   const m=find(data.menu,a.add);
@@ -477,6 +479,7 @@ document.addEventListener('click',e=>{
  if(a.receipt)receipt(a.receipt);
  if(a.refund)show('<h2>Refund '+a.refund+'</h2><form data-form="refund" data-id="'+a.refund+'"><div class="row"><label>Stock outcome<select name="mode">'+opt('Prepared / no stock returned','prepared')+opt('Unprepared / restore stock','restore')+'</select></label><label>Reason<input name="reason" required></label></div><p data-modal-error class="error" role="alert"></p><button class="primary">Record full refund</button> '+closeButton+'</form>');
  if(a.export)exportCsv(a.export);
+ if(a.audit!==undefined&&session==='manager')download('Sonrisa_activity.json',JSON.stringify(data.audit,null,2),'application/json');
  if(a.backup!==undefined)download('Sonrisa_backup.json',JSON.stringify(data,null,2),'application/json');
  if(a.print!==undefined)window.print();
 });
@@ -498,6 +501,7 @@ document.addEventListener('submit',async e=>{
   if(data.cart.length&&data.cartOwner&&data.cartOwner!==m.role){say('A different role has an unfinished ticket. Sign in as that role first.',true);return;}
   session=m.role;page=session==='manager'?'Inventory':'Sales';render();say('');return;
  }
+ if(mode==='menu-search'&&session){menuSearch=m.query.trim();render();return;}
  const waiterForms=['sides','sale','hold','shift-open','shift-close'];
  try{staffGuard(!waiterForms.includes(mode));}catch(error){say(error.message,true);return;}
  if(mode==='label'){
