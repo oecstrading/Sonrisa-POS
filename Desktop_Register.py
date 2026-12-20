@@ -19,7 +19,7 @@ db.commit()
 token = secrets.token_hex(32)
 origin = f"http://127.0.0.1:{args.port}"
 def backup():
-    day = datetime.date.today().isoformat()
+    day = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S_%f")
     target = folder / ("backup-" + day + ".sqlite3")
     if not target.exists():
         with sqlite3.connect(target) as dest:
