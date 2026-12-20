@@ -1,0 +1,36 @@
+{
+  "business": "",
+  "address": "",
+  "contact": "",
+  "country": "Saint Lucia",
+  "currency": "XCD",
+  "footer": "Thank you",
+  "backupPolicy": "standard",
+  "logo": "",
+  "tables": [],
+  "suppliers": [],
+  "ingredients": [],
+  "methods": [
+    "cash"
+  ],
+  "opening": {
+    "Store": {},
+    "Kitchen": {},
+    "Bar": {}
+  },
+  "menu": {},
+  "vat": 0,
+  "other": 0,
+  "service": 0,
+  "taxService": true,
+  "refundRule": "proportional",
+  "training": false,
+  "peripherals": {
+    "printer": "Browser",
+    "kitchenPrinter": "Browser",
+    "terminal": "External",
+    "drawer": "Manual",
+    "scanner": "Keyboard",
+    "touchscreen": "System"
+  }
+}
