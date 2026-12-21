@@ -1,4 +1,4 @@
-import tempfile,os,secrets,csv,sys,shutil,sqlite3,json
+import tempfile,os,secrets,csv,sys,shutil,sqlite3,json,time
 from decimal import Decimal as D,ROUND_HALF_UP
 from pathlib import Path
 tmp=tempfile.TemporaryDirectory()
@@ -38,7 +38,7 @@ r.api(op,token)
 fails(lambda:r.api(op,token))
 fails(lambda:r.api(dict(op,tx=r.uid()),token))
 fails(lambda:r.db.execute('delete from events'))
-r.sessions[waiter]=('waiter',0)
+r.sessions[waiter]=('waiter',time.monotonic()-r.TTL-1)
 assert call('read')['state']['version']>0
 assert r.api({'action':'read'},waiter)['locked']
 waiter=login('waiter')
